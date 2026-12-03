@@ -1,0 +1,3193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>週報・スライド作成 管理</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    button, input, select, textarea { font: inherit; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; cursor:pointer; border:1px solid transparent; border-radius:.45rem; padding:.45rem .8rem; background:#fff; color:var(--text-main); line-height:1.2; text-decoration:none; }
+    .btn-sm { padding:.3rem .6rem; font-size:.875rem; }
+    .btn-outline-primary { color:#0284c7; border-color:#38bdf8; background:#fff; }
+    .btn-outline-primary:hover { color:#fff; background:#0ea5e9; }
+    .fw-bold { font-weight:700!important; }
+    .text-primary { color:#0ea5e9!important; }
+    .text-danger { color:#dc2626!important; }
+    .text-success { color:#059669!important; }
+    .text-secondary, .text-muted { color:#64748b!important; }
+    .text-uppercase { text-transform:uppercase!important; }
+    .mb-1 { margin-bottom:.25rem!important; } .mb-2 { margin-bottom:.5rem!important; } .mb-3 { margin-bottom:1rem!important; }
+    .mt-2 { margin-top:.5rem!important; } .mt-3 { margin-top:1rem!important; } .mt-4 { margin-top:1.5rem!important; }
+    .me-1 { margin-right:.25rem!important; } .me-2 { margin-right:.5rem!important; }
+    :root {
+      --bg-main: #f0f4f8; --bg-panel: #ffffff; --text-main: #1e293b; --text-muted: #64748b;
+      --accent-blue: #0ea5e9; --accent-blue-light: #e0f2fe; --success-green: #10b981;
+      --border-color: #e2e8f0; --shadow-soft: 0 4px 15px rgba(0, 0, 0, 0.05);
+      --radius-lg: 16px; --radius-md: 10px;
+    }
+    body { background-color: var(--bg-main); font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; color: var(--text-main); margin: 0; padding: 0; height: 100vh; overflow: hidden; }
+    .dashboard-layout { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+    .sidebar { background-color: var(--bg-panel); border-right: 1px solid var(--border-color); padding: 25px 20px; display: flex; flex-direction: column; overflow-y: auto; z-index: 10;}
+    .brand-logo { font-size: 1.2rem; font-weight: 900; color: var(--accent-blue); margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+    .team-btn { background: transparent; border: none; color: var(--text-muted); text-align: left; padding: 12px 15px; border-radius: var(--radius-md); font-weight: 800; margin-bottom: 5px; transition: 0.2s; cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+    .team-btn:hover { background-color: #f8fafc; color: var(--text-main); }
+    .team-btn.active { background-color: var(--accent-blue-light); color: var(--accent-blue); }
+    .main-wrapper { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .top-header { background: var(--bg-panel); padding: 15px 30px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; z-index: 5;}
+
+    .period-toggle { display: inline-flex; background: #f1f5f9; border-radius: 50px; padding: 6px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);}
+    .period-btn { background: transparent; border: none; padding: 10px 25px; font-weight: 800; color: #64748b; border-radius: 50px; font-size: 1rem; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; gap: 8px;}
+    .period-btn:hover { color: #0f172a; }
+    .period-btn.active { background: white; color: var(--accent-blue); box-shadow: 0 4px 15px rgba(0,0,0,0.1); transform: scale(1.02); }
+    .main-nav-tabs { display: flex; gap: 30px; border-bottom: 2px solid var(--border-color); margin-bottom: 20px; }
+    .nav-tab { padding: 10px 5px; font-weight: 900; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: 0.2s; font-size: 1.05rem;}
+    .nav-tab:hover { color: var(--text-main); }
+    .nav-tab.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+    .content-area { padding: 30px; overflow-y: auto; flex-grow: 1; }
+    .view-section { display: none; height: 100%; }
+    .view-section.active { display: block; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+    .kpi-card { background: var(--bg-panel); padding: 16px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-soft); display: flex; align-items: center; gap: 14px;}
+    .kpi-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .kpi-value { font-size: 2rem; font-weight: 900; line-height: 1; margin-top: 5px;}
+    .kpi-label { font-size: 0.85rem; font-weight: 800; color: var(--text-muted); }
+    .rate-chart { width: 68px; height: 68px; border-radius: 50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; position:relative; background:#e2e8f0; }
+    .rate-chart::after { content:""; position:absolute; width:48px; height:48px; border-radius:50%; background:white; }
+    .rate-chart-value { position:relative; z-index:1; font-size:0.74rem; font-weight:900; white-space:nowrap; }
+    .kpi-detail { font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-top:5px; }
+    .kpi-trend { font-size:0.72rem; font-weight:800; margin-top:5px; color:var(--text-muted); }
+    .trend-up { color:#059669; }
+    .trend-down { color:#dc2626; }
+    .agreement-breakdown { display:grid; grid-template-columns: 160px repeat(4, 1fr); align-items:center; gap:10px; background:white; border:1px solid var(--border-color); border-radius:var(--radius-md); padding:10px 14px; margin:-14px 0 18px; box-shadow:var(--shadow-soft); }
+    .breakdown-title { font-size:0.82rem; font-weight:900; color:var(--text-main); }
+    .breakdown-item { background:#f8fafc; border-radius:8px; padding:7px 10px; font-size:0.75rem; color:var(--text-muted); font-weight:700; text-align:center; }
+    .breakdown-value { color:var(--text-main); font-size:1rem; font-weight:900; margin-left:5px; }
+    .channel-sal-panel { margin:0 0 18px; padding:14px; border:1px solid #bfdbfe; border-radius:14px; background:linear-gradient(135deg,#f8fbff,#ffffff); box-shadow:var(--shadow-soft); }
+    .channel-sal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px; }
+    .channel-sal-filter { min-width:220px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:9px; background:white; color:#334155; font-size:.75rem; font-weight:800; outline:none; }
+    .channel-sal-filter:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+    .channel-sal-title { font-size:.9rem; font-weight:900; color:#0f172a; }
+    .channel-sal-scope { margin-top:3px; color:#64748b; font-size:.68rem; font-weight:700; }
+    .channel-sal-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+    .channel-sal-kpi { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:62px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:white; }
+    .channel-sal-kpi-label { color:#475569; font-size:.75rem; font-weight:900; }
+    .channel-sal-kpi-value { color:#0f172a; font-size:1.4rem; line-height:1; font-weight:900; white-space:nowrap; }
+    .channel-sal-kpi.scheduled { border-left:5px solid #10b981; }
+    .channel-sal-kpi.scheduling { border-left:5px solid #f59e0b; }
+    .channel-sal-kpi.closed { border-left:5px solid #94a3b8; }
+    .channel-sal-list { margin-top:10px; border:1px solid #e2e8f0; border-radius:10px; background:white; overflow:hidden; }
+    .channel-sal-list summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; cursor:pointer; color:#92400e; background:#fffbeb; font-size:.76rem; font-weight:900; list-style:none; }
+    .channel-sal-list summary::-webkit-details-marker { display:none; }
+    .channel-sal-list-body { max-height:230px; overflow:auto; }
+    .channel-sal-case { display:grid; grid-template-columns:minmax(220px,1fr) auto; gap:10px; padding:10px 12px; border-top:1px solid #f1f5f9; }
+    .channel-sal-case-title { color:#0f172a; font-size:.78rem; font-weight:900; overflow-wrap:anywhere; }
+    .channel-sal-case-meta { margin-top:3px; color:#64748b; font-size:.68rem; font-weight:700; }
+    .channel-sal-case-updated { align-self:center; color:#64748b; font-size:.68rem; font-weight:800; white-space:nowrap; }
+    .channel-sal-empty { padding:20px; color:#64748b; text-align:center; font-size:.76rem; font-weight:800; }
+    .personal-channel-sal { margin-top:18px; padding:14px; border:1px solid #bfdbfe; border-radius:12px; background:#f8fbff; }
+    .personal-channel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; color:#0f172a; font-size:.84rem; font-weight:900; }
+    .personal-channel-head small { color:#64748b; font-size:.66rem; }
+    .personal-channel-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .personal-channel-kpi { padding:9px 10px; border:1px solid #e2e8f0; border-radius:9px; background:white; }
+    .personal-channel-kpi span { display:block; color:#64748b; font-size:.68rem; font-weight:800; }
+    .personal-channel-kpi strong { display:block; margin-top:4px; color:#0f172a; font-size:1.2rem; line-height:1; }
+    .personal-channel-kpi.scheduled { border-top:4px solid #10b981; }
+    .personal-channel-kpi.scheduling { border-top:4px solid #f59e0b; }
+    .personal-channel-kpi.closed { border-top:4px solid #94a3b8; }
+    .personal-channel-cases { margin-top:10px; overflow:hidden; border:1px solid #fde68a; border-radius:9px; background:white; }
+    .personal-channel-cases-title { padding:8px 10px; color:#92400e; background:#fffbeb; font-size:.72rem; font-weight:900; }
+    .personal-channel-case { padding:9px 10px; border-top:1px solid #f1f5f9; }
+    .personal-channel-case:first-of-type { border-top:0; }
+    .personal-channel-case-name { color:#0f172a; font-size:.76rem; font-weight:900; }
+    .personal-channel-case-meta { margin-top:3px; color:#64748b; font-size:.66rem; font-weight:700; }
+    .db-grid { display: grid; grid-template-columns: 300px 1fr; gap: 25px; height: calc(100% - 220px); min-height: 480px;}
+
+    .member-list-panel { background: var(--bg-panel); border-radius: var(--radius-lg); border: 1px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-soft);}
+    .member-tabs { display: flex; border-bottom: 1px solid var(--border-color); background: #f8fafc;}
+    .m-tab { flex: 1; text-align: center; padding: 12px; font-weight: 800; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; transition: 0.2s;}
+    .m-tab.active { background: white; color: var(--accent-blue); border-bottom: 2px solid var(--accent-blue); }
+    .member-scroll { overflow-y: auto; flex-grow: 1; }
+    .member-reminder-area[hidden] { display:none; }
+    .member-reminder-area { padding:12px; border-top:1px solid var(--border-color); background:#fafafa; }
+    .member-reminder-copy { display:flex; flex-direction:column; gap:3px; margin-bottom:9px; color:#475569; }
+    .member-reminder-copy strong { color:#334155; font-size:.76rem; }
+    .member-reminder-copy span { font-size:.66rem; line-height:1.45; }
+    .member-reminder-button { width:100%; min-height:38px; border:1px solid #d8b4d8; border-radius:9px; background:#fff; color:#4a154b; font-size:.74rem; font-weight:900; cursor:pointer; }
+    .member-reminder-button:hover { background:#faf5fa; }
+    .member-reminder-button:disabled { opacity:.48; cursor:not-allowed; }
+    .member-reminder-area .manual-reminder-status { margin-top:7px; font-size:.67rem; }
+    .member-item { padding: 15px 20px; border-bottom: 1px solid var(--border-color); font-weight: 800; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;}
+    .member-item:hover { background: #f8fafc; }
+    .member-item.active { background: var(--accent-blue-light); color: var(--accent-blue); border-left: 4px solid var(--accent-blue); }
+    .member-metric-guide { padding:8px 12px; font-size:0.7rem; line-height:1.4; color:#64748b; background:#f8fafc; border-bottom:1px solid var(--border-color); }
+    .member-name { min-width:0; }
+    .member-summary { font-size:0.7rem; color:#475569; margin-top:4px; line-height:1.45; }
+    .detail-panel { background: var(--bg-panel); border-radius: var(--radius-lg); border: 1px solid var(--border-color); padding: 30px; overflow-y: auto; box-shadow: var(--shadow-soft);}
+    .detail-section-title { font-size: 1rem; font-weight: 900; color: var(--text-main); margin: 30px 0 15px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;}
+    .report-box { background: #f8fafc; padding: 20px; border-radius: var(--radius-md); border: 1px solid #e2e8f0; font-size: 0.95rem; white-space: pre-wrap; line-height: 1.7; color: var(--text-main); margin-bottom: 20px; font-weight: 500;}
+    .personal-kpi-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin:0 0 22px; }
+    .personal-kpi-card { --personal-metric:#0ea5e9; position:relative; overflow:hidden; border:1px solid var(--border-color); border-radius:12px; background:white; padding:13px 12px 11px; box-shadow:0 3px 10px rgba(15,23,42,.04); }
+    .personal-kpi-card::before { content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--personal-metric); }
+    .personal-kpi-card.metric-taido { --personal-metric:#0284c7; }
+    .personal-kpi-card.metric-sal { --personal-metric:#059669; }
+    .personal-kpi-card.metric-mtg { --personal-metric:#7c3aed; }
+    .personal-kpi-card.metric-rate { --personal-metric:#ea580c; }
+    .personal-kpi-label { display:flex; align-items:center; gap:6px; margin-top:2px; color:#475569; font-size:0.73rem; font-weight:900; }
+    .personal-kpi-value { display:block; margin:8px 0 7px; color:#0f172a; font-size:1.5rem; line-height:1; font-weight:900; }
+    .personal-kpi-value small { margin-left:4px; color:#94a3b8; font-size:0.6rem; font-weight:800; }
+    .personal-kpi-compare { display:grid; gap:4px; padding-top:7px; border-top:1px solid #e2e8f0; }
+    .personal-kpi-compare-row { display:flex; align-items:center; justify-content:space-between; gap:5px; color:#64748b; font-size:0.65rem; font-weight:800; }
+    .personal-kpi-delta { color:#64748b; font-weight:900; white-space:nowrap; }
+    .personal-kpi-delta.up { color:#059669; }
+    .personal-kpi-delta.down { color:#dc2626; }
+
+    .approach-item { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 15px 20px; margin-bottom: 15px; border-left: 4px solid var(--text-muted); }
+    .approach-item.type-taido { border-left-color: #f59e0b; }
+    .approach-item.type-mtg { border-left-color: #3b82f6; }
+    .robo-table-wrapper { background: white; border-radius: var(--radius-lg); border: 1px solid var(--border-color); overflow: hidden; box-shadow: var(--shadow-soft); }
+    .robo-table { width: 100%; border-collapse: collapse; }
+    .robo-table th { background: #f8fafc; padding: 15px 20px; font-size: 0.85rem; font-weight: 900; color: var(--text-muted); text-align: left; border-bottom: 2px solid var(--border-color); }
+    .robo-table td { padding: 15px 20px; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+    .robo-table tr:hover { background-color: #f8fafc; }
+    .btn-copy { background: white; border: 1.5px solid var(--accent-blue); color: var(--accent-blue); font-weight: 800; font-size: 0.8rem; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: 0.2s; white-space: nowrap;}
+    .btn-copy:hover { background: var(--accent-blue-light); }
+    .rovo-workflow { margin-bottom:24px; padding:22px; border:1px solid #ddd6fe; border-radius:var(--radius-lg); background:linear-gradient(145deg,#ffffff 0%,#faf8ff 100%); box-shadow:var(--shadow-soft); }
+    .rovo-workflow-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .rovo-workflow-title { margin:0; font-size:1.15rem; font-weight:900; }
+    .rovo-workflow-description { margin:5px 0 0; color:var(--text-muted); font-size:0.8rem; font-weight:700; }
+    .rovo-step-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .rovo-step { min-width:0; padding:16px; border:1px solid var(--border-color); border-radius:12px; background:white; }
+    .rovo-step-heading { display:flex; align-items:center; gap:9px; margin-bottom:8px; font-size:0.9rem; font-weight:900; }
+    .rovo-step-number { width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; background:#7c3aed; color:white; font-size:0.8rem; font-weight:900; flex-shrink:0; }
+    .rovo-step-text { min-height:40px; margin:0 0 12px; color:var(--text-muted); font-size:0.75rem; line-height:1.55; font-weight:700; }
+    .rovo-action-btn { width:100%; min-height:42px; border:0; border-radius:9px; padding:9px 12px; background:#7c3aed; color:white; font-size:0.8rem; font-weight:900; cursor:pointer; }
+    .rovo-action-btn.secondary { border:1px solid #c4b5fd; background:#f5f3ff; color:#6d28d9; text-decoration:none; display:flex; align-items:center; justify-content:center; }
+    .rovo-action-btn.create { background:#059669; }
+    .rovo-action-btn:disabled { background:#cbd5e1; color:#64748b; cursor:not-allowed; }
+    .rovo-result-textarea { width:100%; min-height:86px; max-height:180px; resize:vertical; border:1px solid #cbd5e1; border-radius:9px; padding:10px; color:#334155; background:#f8fafc; font-size:0.72rem; line-height:1.45; }
+    .rovo-step-status { min-height:18px; margin-top:8px; color:var(--text-muted); font-size:0.68rem; line-height:1.45; font-weight:800; }
+    .rovo-step-status.success { color:#047857; }
+    .rovo-step-status.error { color:#dc2626; }
+    .scenario-progress { margin-top:14px; padding:14px 16px; border-radius:11px; background:#f8fafc; border:1px solid var(--border-color); }
+    .scenario-progress-head { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:0.78rem; font-weight:900; }
+    .scenario-progress-count { color:#6d28d9; white-space:nowrap; }
+    .scenario-progress-track { height:8px; margin:9px 0 11px; border-radius:999px; background:#e2e8f0; overflow:hidden; }
+    .scenario-progress-bar { width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#7c3aed,#10b981); transition:width .3s ease; }
+    .scenario-document-list { display:flex; flex-wrap:wrap; gap:7px; }
+    .scenario-document-chip { display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:6px 9px; border:1px solid #bbf7d0; border-radius:999px; background:white; color:#047857; font-size:0.68rem; font-weight:900; text-decoration:none; }
+    .scenario-document-chip.pending { border-color:#e2e8f0; color:#64748b; }
+    .rovo-plan-status { display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:4px 8px; border-radius:999px; background:#f1f5f9; color:#64748b; font-size:0.67rem; font-weight:900; }
+    .rovo-plan-status.done { background:#dcfce7; color:#047857; }
+    .rovo-plan-id { display:block; margin-top:5px; color:#94a3b8; font-size:0.62rem; font-weight:800; }
+    .scenario-share-card { max-width:760px; margin:0 auto; background:white; border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:28px; box-shadow:var(--shadow-soft); }
+    .scenario-share-icon { width:56px; height:56px; display:flex; align-items:center; justify-content:center; border-radius:16px; background:#fce7f3; color:#e01e5a; font-size:1.7rem; flex-shrink:0; }
+    .scenario-share-title { font-size:1.3rem; font-weight:900; margin:0; }
+    .scenario-share-description { color:var(--text-muted); font-size:0.88rem; margin:5px 0 0; }
+    .scenario-recipients { background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:16px; margin:22px 0 14px; }
+    .scenario-recipients-label { color:var(--text-muted); font-size:0.78rem; font-weight:900; margin-bottom:8px; }
+    .scenario-recipient-names { font-size:0.9rem; font-weight:800; line-height:1.7; }
+    .scenario-warning { min-height:22px; color:#b45309; font-size:0.78rem; font-weight:700; margin-bottom:14px; }
+    .scenario-folder-link { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #bbf7d0; background:#f0fdf4; color:#047857; border-radius:10px; padding:12px 14px; font-size:0.85rem; font-weight:800; text-decoration:none; margin-bottom:20px; }
+    .scenario-folder-link:hover { background:#dcfce7; color:#047857; }
+    .scenario-send-btn { width:100%; border:none; border-radius:10px; padding:14px 18px; background:#007a5a; color:white; font-weight:900; font-size:1rem; cursor:pointer; transition:0.2s; }
+    .scenario-send-btn:hover:not(:disabled) { background:#006149; transform:translateY(-1px); }
+    .scenario-send-btn:disabled { background:#94a3b8; cursor:not-allowed; transform:none; }
+    .scenario-send-status { margin-top:12px; min-height:24px; text-align:center; font-size:0.83rem; font-weight:800; color:var(--text-muted); }
+    .scenario-send-status.success { color:#047857; }
+    .scenario-send-status.error { color:#dc2626; }
+    .admin-history-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .admin-history-header h4 { margin:0; font-weight:900; }
+    .admin-history-header p { margin:4px 0 0; color:var(--text-muted); font-size:0.82rem; font-weight:700; }
+    .admin-history-refresh { border:1px solid #bae6fd; border-radius:9px; background:white; color:#0284c7; padding:9px 14px; font-size:0.8rem; font-weight:900; cursor:pointer; }
+    .admin-history-toolbar { display:grid; grid-template-columns:minmax(240px, 1fr) auto; gap:14px; align-items:end; padding:16px; background:white; border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-soft); margin-bottom:18px; }
+    .admin-history-field label { display:block; color:var(--text-muted); font-size:0.72rem; font-weight:900; margin-bottom:6px; }
+    .admin-history-field select { width:100%; min-height:42px; border:1px solid #cbd5e1; border-radius:8px; background:white; color:var(--text-main); padding:8px 12px; font-size:0.86rem; font-weight:800; }
+    .admin-history-quarter { display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:8px 14px; border-radius:999px; background:#e0f2fe; color:#0369a1; font-size:0.8rem; font-weight:900; white-space:nowrap; }
+    .admin-history-loading { padding:45px 20px; text-align:center; color:var(--text-muted); font-weight:800; }
+    .admin-history-content { display:none; }
+    .admin-history-content.show { display:block; }
+    .admin-history-summary { display:grid; grid-template-columns:repeat(5, 1fr); gap:14px; margin-bottom:16px; }
+    .admin-history-summary-card { position:relative; overflow:hidden; background:white; border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:17px; box-shadow:var(--shadow-soft); }
+    .admin-history-summary-card::before { content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--metric-color, #0ea5e9); }
+    .admin-history-summary-label { display:flex; align-items:center; gap:7px; color:var(--text-muted); font-size:0.78rem; font-weight:900; }
+    .admin-history-summary-value { display:block; margin:10px 0 8px; color:var(--text-main); font-size:1.75rem; line-height:1; font-weight:900; }
+    .admin-history-deltas { display:grid; gap:4px; padding-top:8px; border-top:1px solid var(--border-color); color:var(--text-muted); font-size:0.7rem; font-weight:800; }
+    .admin-history-delta-row { display:flex; justify-content:space-between; gap:8px; }
+    .admin-history-delta { font-weight:900; }
+    .admin-history-delta.up { color:#059669; }
+    .admin-history-delta.down { color:#dc2626; }
+    .admin-history-compare { margin:0 0 18px; background:white; border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-soft); }
+    .admin-history-compare summary { padding:13px 16px; cursor:pointer; color:#334155; font-size:0.82rem; font-weight:900; }
+    .admin-history-compare-body { padding:0 16px 16px; }
+    .admin-history-compare-controls { display:grid; grid-template-columns:160px 1fr 34px 1fr; gap:10px; align-items:end; }
+    .admin-history-compare-mode { display:flex; gap:5px; padding:4px; border-radius:9px; background:#e2e8f0; }
+    .admin-history-compare-mode button { flex:1; border:0; border-radius:7px; background:transparent; color:#64748b; min-height:36px; font-size:0.72rem; font-weight:900; }
+    .admin-history-compare-mode button.active { background:white; color:#0284c7; box-shadow:0 2px 6px rgba(15,23,42,.08); }
+    .admin-history-compare-vs { padding-bottom:10px; text-align:center; color:#94a3b8; font-size:0.7rem; font-weight:900; }
+    .admin-history-compare-results { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:12px; }
+    .admin-history-compare-result { background:#f8fafc; border-radius:9px; padding:10px; color:#64748b; font-size:0.7rem; font-weight:800; text-align:center; }
+    .admin-history-compare-result strong { display:block; margin-top:4px; color:#0f172a; font-size:0.94rem; }
+    .admin-history-period-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:6px; border-radius:12px; background:#e2e8f0; margin-bottom:12px; }
+    .admin-history-period-btn { min-height:50px; border:0; border-radius:9px; background:transparent; color:#64748b; font-size:0.8rem; font-weight:900; }
+    .admin-history-period-btn small { display:block; margin-top:2px; color:#94a3b8; font-size:0.65rem; }
+    .admin-history-period-btn.active { background:white; color:#0284c7; box-shadow:0 3px 9px rgba(15,23,42,.08); }
+    .admin-history-month-picker { display:none; align-items:center; gap:10px; padding:11px 13px; border:1px solid var(--border-color); border-radius:10px; background:white; margin-bottom:12px; }
+    .admin-history-month-picker.show { display:flex; }
+    .admin-history-month-picker label { color:var(--text-muted); font-size:0.75rem; font-weight:900; white-space:nowrap; }
+    .admin-history-month-picker select { flex:1; min-height:40px; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; font-size:0.8rem; font-weight:800; }
+    .admin-history-notice { display:none; padding:10px 13px; border:1px solid #fed7aa; border-radius:9px; background:#fff7ed; color:#9a3412; font-size:0.76rem; font-weight:700; margin-bottom:12px; }
+    .admin-history-report-list { display:grid; gap:10px; }
+    .admin-history-report { background:white; border:1px solid var(--border-color); border-radius:12px; box-shadow:var(--shadow-soft); overflow:hidden; }
+    .admin-history-report summary { display:grid; grid-template-columns:minmax(130px, 1fr) auto auto; gap:14px; align-items:center; padding:14px 16px; cursor:pointer; list-style:none; }
+    .admin-history-report summary::-webkit-details-marker { display:none; }
+    .admin-history-report-name { font-weight:900; }
+    .admin-history-report-date { margin-top:3px; color:var(--text-muted); font-size:0.7rem; font-weight:700; }
+    .admin-history-report-counts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+    .admin-history-chip { padding:5px 8px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:0.68rem; font-weight:900; }
+    .admin-history-report-body { padding:4px 16px 16px; border-top:1px solid var(--border-color); background:#f8fafc; }
+    .admin-history-entry { margin-top:10px; padding:12px; border:1px solid var(--border-color); border-radius:9px; background:white; color:#334155; font-size:0.78rem; line-height:1.6; }
+    .admin-history-entry-title { margin-bottom:6px; color:#0f172a; font-weight:900; }
+    .admin-history-entry-row { margin-top:3px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .admin-history-empty { padding:45px 20px; border:1px dashed #cbd5e1; border-radius:12px; text-align:center; color:#64748b; font-weight:800; }
+    @media (max-width: 1050px) {
+      .personal-kpi-grid { grid-template-columns:repeat(2,1fr); }
+      .admin-history-summary { grid-template-columns:repeat(2,1fr); }
+      .admin-history-compare-controls { grid-template-columns:1fr 1fr; }
+      .admin-history-compare-vs { display:none; }
+      .rovo-step-grid { grid-template-columns:1fr; }
+    }
+    /* Utilities */
+    #loadingOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(238,243,248,0.94); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .admin-loader-anim { width:min(460px, 90vw); }
+    .admin-loader-anim .fun-loader { padding:20px 22px; background:#fff; border-color:#dbeafe; box-shadow:0 12px 34px rgba(15,23,42,.10); }
+    .admin-loader-anim .fun-emoji { font-size:40px; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .slide-admin-shell{display:grid;gap:16px}
+    .slide-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:linear-gradient(135deg,#f5f3ff,#eef9ff);border:1px solid #ddd6fe;border-radius:18px;padding:20px}
+    .slide-admin-head h4{margin:0;font-weight:900}.slide-admin-head p{margin:5px 0 0;color:var(--text-muted);font-size:.82rem;font-weight:700}
+    .slide-admin-links{display:flex;gap:8px;flex-wrap:wrap}.slide-admin-link{display:inline-flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid #c4b5fd;border-radius:10px;background:white;color:#6d28d9;text-decoration:none;font-size:.78rem;font-weight:900}
+    .slide-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.slide-kpi{border:1px solid var(--border-color);border-radius:12px;background:white;padding:13px}.slide-kpi-label{color:var(--text-muted);font-size:.68rem;font-weight:900}.slide-kpi-value{font-size:1.35rem;font-weight:900;margin-top:3px}
+    .slide-filters{display:grid;grid-template-columns:190px minmax(220px,1fr) auto;gap:10px;background:white;border:1px solid var(--border-color);border-radius:14px;padding:14px}
+    .slide-filter-input{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;background:white;font-size:.8rem;font-weight:700;color:var(--text-main)}
+    .slide-refresh-btn{border:none;border-radius:9px;background:#0ea5e9;color:white;padding:10px 16px;font-size:.78rem;font-weight:900}
+    .slide-request-list{display:grid;gap:14px}.slide-request-card{background:white;border:1px solid var(--border-color);border-radius:16px;padding:18px;box-shadow:var(--shadow-soft)}
+    .slide-request-top{display:flex;justify-content:space-between;gap:14px}.slide-request-id{font-size:.68rem;color:#7c3aed;font-weight:900}.slide-request-title{font-size:1.05rem;font-weight:900;margin:4px 0}.slide-request-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--text-muted);font-size:.72rem;font-weight:800}
+    .slide-status-select{border:1px solid #cbd5e1;border-radius:999px;padding:7px 10px;background:#f8fafc;font-size:.72rem;font-weight:900;color:var(--text-main)}
+    .slide-request-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.slide-detail{background:#f8fafc;border-radius:10px;padding:10px}.slide-detail-label{font-size:.64rem;color:var(--text-muted);font-weight:900}.slide-detail-value{font-size:.78rem;font-weight:800;margin-top:3px;white-space:pre-wrap}
+    .slide-workflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.slide-action{border:1px solid #cbd5e1;border-radius:10px;background:white;padding:10px 8px;font-size:.72rem;font-weight:900;color:var(--text-main);cursor:pointer}.slide-action.primary{background:#7c3aed;color:white;border-color:#7c3aed}.slide-action.green{background:#059669;color:white;border-color:#059669}.slide-action.slack{background:#007a5a;color:white;border-color:#007a5a}.slide-action:disabled{opacity:.45;cursor:not-allowed}
+    .slide-json-wrap{margin-top:12px}.slide-json-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.72rem;font-weight:900;margin-bottom:6px}.slide-json-text{width:100%;min-height:150px;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+    .slide-card-status{min-height:20px;margin-top:8px;color:var(--text-muted);font-size:.7rem;font-weight:800}.slide-card-status.ok{color:#047857}.slide-card-status.error{color:#dc2626}
+    .slide-empty{background:white;border:1px dashed #94a3b8;border-radius:14px;padding:34px;text-align:center;color:var(--text-muted);font-weight:800}
+    @media(max-width:900px){.slide-kpis{grid-template-columns:repeat(3,1fr)}.slide-request-details{grid-template-columns:repeat(2,1fr)}.slide-workflow{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:640px){.slide-admin-head{flex-direction:column}.slide-kpis{grid-template-columns:repeat(2,1fr)}.slide-filters{grid-template-columns:1fr}.slide-request-top{flex-direction:column}.slide-request-details{grid-template-columns:1fr}.slide-workflow{grid-template-columns:1fr}.slide-action{padding:12px}.slide-json-text{min-height:190px}}
+      /* 2026-08-18 管理者画面の操作性改善 */
+    .dashboard-layout { grid-template-columns: 210px minmax(0, 1fr); }
+    .sidebar { padding: 22px 14px; }
+    .brand-logo { margin-bottom: 22px; }
+    .team-btn { padding: 11px 13px; }
+    .content-area { padding: 22px; }
+    .main-nav-tabs { margin-bottom: 16px; }
+    .admin-action-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      background:#fff; border:1px solid #bfdbfe; border-left:5px solid #0ea5e9;
+      border-radius:14px; padding:14px 16px; margin-bottom:16px;
+      box-shadow:0 8px 24px rgba(15,23,42,.05);
+    }
+    .admin-action-main { display:flex; align-items:center; gap:14px; min-width:0; }
+    .admin-action-period {
+      display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+      background:#e0f2fe; color:#0369a1; border-radius:999px;
+      padding:7px 11px; font-size:.78rem; font-weight:900;
+    }
+    .admin-action-title { font-size:.9rem; font-weight:900; color:var(--text-main); }
+    .admin-action-title strong { color:#dc2626; font-size:1.15rem; margin-left:5px; }
+    .admin-action-helper { margin-top:2px; color:var(--text-muted); font-size:.74rem; font-weight:700; }
+    .admin-action-buttons { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+    .admin-action-btn {
+      border:none; border-radius:10px; min-height:40px; padding:9px 14px;
+      font-size:.8rem; font-weight:900; cursor:pointer; display:inline-flex;
+      align-items:center; justify-content:center; gap:7px;
+    }
+    .admin-action-btn.secondary { color:#0369a1; background:#f0f9ff; border:1px solid #bae6fd; }
+    .admin-action-btn.slack { color:#fff; background:#4a154b; }
+    .admin-action-btn:disabled { opacity:.48; cursor:not-allowed; }
+    .manual-reminder-status {
+      grid-column:1/-1; font-size:.75rem; color:var(--text-muted); font-weight:800;
+    }
+    .manual-reminder-status.ok { color:#047857; }
+    .manual-reminder-status.info { color:#0369a1; }
+    .manual-reminder-status.error { color:#dc2626; }
+    .manual-reminder-editor[hidden] { display:none; }
+    .manual-reminder-editor {
+      position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center;
+      padding:20px; background:rgba(15,23,42,.58); backdrop-filter:blur(3px);
+    }
+    .manual-reminder-editor-card {
+      width:min(620px,100%); border:1px solid #e2e8f0; border-radius:18px; padding:22px;
+      background:#fff; box-shadow:0 24px 70px rgba(15,23,42,.28);
+    }
+    .manual-reminder-editor-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .manual-reminder-editor-title { margin:0 0 5px; font-size:1.08rem; font-weight:900; color:#1e293b; }
+    .manual-reminder-editor-context { color:#64748b; font-size:.78rem; font-weight:800; }
+    .manual-reminder-editor-close { border:0; background:#f1f5f9; color:#475569; width:34px; height:34px; border-radius:9px; cursor:pointer; }
+    .manual-reminder-editor-label { display:block; margin-bottom:7px; color:#334155; font-size:.8rem; font-weight:900; }
+    .manual-reminder-editor-textarea {
+      width:100%; min-height:180px; resize:vertical; border:1px solid #cbd5e1; border-radius:12px;
+      padding:13px; color:#1e293b; background:#f8fafc; line-height:1.65;
+    }
+    .manual-reminder-editor-textarea:focus { outline:3px solid rgba(14,165,233,.18); border-color:#38bdf8; }
+    .manual-reminder-editor-status { min-height:20px; margin-top:8px; color:#64748b; font-size:.72rem; font-weight:800; }
+    .manual-reminder-editor-status.error { color:#dc2626; }
+    .manual-reminder-editor-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:16px; }
+    .manual-reminder-editor-actions button { min-height:40px; border:0; border-radius:10px; padding:9px 15px; font-weight:900; cursor:pointer; }
+    .manual-reminder-editor-cancel { background:#f1f5f9; color:#475569; }
+    .manual-reminder-editor-send { background:#4a154b; color:#fff; }
+    .manual-reminder-editor-actions button:disabled { opacity:.55; cursor:not-allowed; }
+    .kpi-row { gap:12px; margin-bottom:20px; }
+    .kpi-card { padding:14px; }
+    .agreement-breakdown { margin:-8px 0 14px; }
+    .db-grid { grid-template-columns:340px minmax(0, 1fr); gap:16px; height:calc(100vh - 430px); min-height:420px; }
+    .member-tools {
+      display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:7px;
+      padding:9px 10px; border-bottom:1px solid var(--border-color); background:#fff;
+    }
+    .member-search-wrap { position:relative; }
+    .member-search-wrap i {
+      position:absolute; left:10px; top:50%; transform:translateY(-50%);
+      color:#94a3b8; font-size:.75rem;
+    }
+    .member-search, .member-sort {
+      width:100%; min-height:36px; border:1px solid #cbd5e1; border-radius:8px;
+      background:#fff; color:var(--text-main); font-size:.75rem; font-weight:700;
+    }
+    .member-search { padding:7px 9px 7px 30px; }
+    .member-sort { padding:7px 8px; }
+    .member-item { padding:13px 15px; }
+    .member-name { width:100%; min-width:0; }
+    .member-name-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .member-status { border-radius:999px; padding:3px 7px; font-size:.64rem; font-weight:900; flex:0 0 auto; }
+    .member-status.done { background:#dcfce7; color:#047857; }
+    .member-status.yet { background:#fee2e2; color:#b91c1c; }
+    .member-chevron { margin-left:8px; }
+    .member-empty, .detail-empty {
+      padding:24px; text-align:center; color:#94a3b8; font-size:.84rem; font-weight:800;
+    }
+    .detail-empty { display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; }
+    .detail-empty i { font-size:2.4rem; margin-bottom:12px; }
+    .detail-panel { padding:24px; }
+    @media (max-width: 1250px) {
+      .dashboard-layout { grid-template-columns:180px minmax(0,1fr); }
+      .db-grid { grid-template-columns:300px minmax(0,1fr); }
+      .admin-action-helper { display:none; }
+    }
+    @media (max-width: 980px) {
+      body { overflow:auto; height:auto; }
+      .dashboard-layout { display:block; height:auto; }
+      .sidebar { position:static; flex-direction:row; gap:6px; overflow-x:auto; }
+      .brand-logo, .sidebar-section-title { display:none; }
+      .team-btn { width:auto; min-width:110px; margin:0; }
+      .main-wrapper { height:auto; min-height:100vh; }
+      .kpi-row { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .db-grid { grid-template-columns:1fr; height:auto; }
+      .member-list-panel, .detail-panel { min-height:420px; }
+      .admin-action-bar { align-items:flex-start; flex-direction:column; }
+      .admin-action-buttons { width:100%; }
+      .admin-action-btn { flex:1; }
+    }
+
+    /* 2026-08-25 PC向け週報ダッシュボード再設計 */
+    body { height:auto; min-height:100vh; overflow:auto; background:#eef3f8; }
+    .dashboard-layout { height:auto; min-height:100vh; grid-template-columns:166px minmax(0,1fr); }
+    .sidebar { position:sticky; top:0; height:100vh; padding:20px 12px; }
+    .main-wrapper { height:auto; min-height:100vh; overflow:visible; }
+    .top-header { position:sticky; top:0; min-height:68px; padding:12px 26px; box-shadow:0 1px 0 rgba(148,163,184,.14); }
+    .content-area { overflow:visible; padding:16px 20px 24px; }
+    #view-dashboard { height:auto; }
+    .main-nav-tabs { gap:28px; margin-bottom:14px; }
+    .kpi-row { grid-template-columns:minmax(390px,1.55fr) minmax(170px,.7fr) minmax(215px,.95fr) minmax(215px,.95fr); gap:12px; margin-bottom:12px; }
+    .kpi-card { position:relative; overflow:hidden; min-height:116px; padding:17px 18px; border-radius:17px; border-color:#dce5ef; box-shadow:0 7px 22px rgba(30,41,59,.055); }
+    .kpi-card::before { content:""; position:absolute; inset:0 0 auto; height:4px; background:#cbd5e1; }
+    .kpi-card:nth-child(2)::before { background:#f59e0b; }
+    .kpi-card:nth-child(3)::before { background:#0ea5e9; }
+    .kpi-card:nth-child(4)::before { background:#10b981; }
+    .kpi-icon { width:52px; height:52px; font-size:20px; }
+    .kpi-value { font-size:2.1rem; }
+    .submission-overview-card { align-items:stretch; gap:18px; border-color:#bae6fd; }
+    .submission-overview-card::before { background:#0ea5e9; }
+    .submission-rate-block { display:flex; flex:0 0 116px; flex-direction:column; justify-content:center; padding-right:17px; border-right:1px solid #e2e8f0; }
+    .submission-card-heading { display:flex; align-items:center; gap:7px; }
+    .submission-icon { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:8px; background:#e0f2fe; color:#0284c7; }
+    .submission-status-block { display:flex; min-width:0; flex:1; flex-direction:column; justify-content:center; }
+    .submission-status-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .submission-period { display:inline-flex; padding:5px 9px; border-radius:999px; background:#e0f2fe; color:#0369a1; font-size:.68rem; font-weight:900; }
+    .submission-alert { display:flex; align-items:baseline; gap:7px; color:#64748b; font-size:.72rem; font-weight:900; }
+    .submission-alert strong { color:#dc2626; font-size:1.18rem; }
+    .submission-progress-track { position:relative; height:9px; margin:10px 0 8px; overflow:hidden; border-radius:999px; background:#e2e8f0; }
+    .submission-progress-track span { position:absolute; top:0; bottom:0; transition:left .25s ease,width .25s ease; }
+    .submission-progress-done { left:0; width:0; background:#10b981; }
+    .submission-progress-input { left:0; width:0; background:#f59e0b; }
+    .submission-legend { display:flex; flex-wrap:wrap; gap:7px 13px; color:#64748b; font-size:.66rem; font-weight:800; }
+    .submission-legend span { display:inline-flex; align-items:center; gap:4px; }
+    .submission-legend i { width:7px; height:7px; border-radius:50%; background:#cbd5e1; }
+    .submission-legend i.done { background:#10b981; }
+    .submission-legend i.input { background:#f59e0b; }
+    .admin-action-helper { margin-top:6px; overflow:hidden; color:#64748b; font-size:.66rem; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+    .agreement-breakdown { grid-template-columns:minmax(200px,1.05fr) repeat(4,minmax(155px,1fr)); gap:8px; margin:0 0 12px; padding:9px 12px; border-radius:12px; }
+    .breakdown-title { font-size:.78rem; }
+    .breakdown-item { padding:8px 9px; }
+    .channel-sal-panel { margin-bottom:14px; padding:14px 15px; border-radius:15px; }
+    .channel-sal-head { align-items:center; margin-bottom:9px; }
+    .channel-sal-title { font-size:.95rem; }
+    .channel-sal-kpis { gap:8px; }
+    .channel-sal-kpi { min-height:58px; border-radius:9px; }
+    .channel-sal-list { --case-row-height:58px; margin-top:9px; }
+    .channel-sal-list summary { min-height:38px; padding:8px 12px; }
+    .channel-sal-list-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:var(--case-row-height); height:calc(var(--case-row-height) * 2); max-height:none; overflow-y:auto; overflow-x:hidden; scroll-snap-type:y mandatory; scrollbar-gutter:stable; overscroll-behavior:contain; }
+    .channel-sal-case { height:var(--case-row-height); min-height:var(--case-row-height); padding:8px 12px; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; }
+    .channel-sal-case:nth-child(even) { border-left:1px solid #f1f5f9; }
+    .channel-sal-case-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .channel-sal-case-meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .db-grid { grid-template-columns:minmax(370px,440px) minmax(0,1fr); gap:14px; height:auto; min-height:460px; }
+    .member-list-panel, .detail-panel { min-height:460px; max-height:72vh; }
+    .detail-panel { padding:22px 24px; }
+    .member-item { padding:13px 15px; }
+    @media (max-width:1400px) {
+      .kpi-row { grid-template-columns:minmax(350px,1.45fr) minmax(155px,.68fr) repeat(2,minmax(190px,.9fr)); }
+      .submission-overview-card { gap:13px; }
+      .submission-rate-block { flex-basis:104px; padding-right:12px; }
+      .submission-legend { gap:6px 9px; }
+      .dashboard-layout { grid-template-columns:150px minmax(0,1fr); }
+      .team-btn { font-size:.82rem; }
+    }
+    @media (max-width:1180px) {
+      .kpi-row { grid-template-columns:minmax(360px,1.35fr) repeat(3,minmax(170px,.8fr)); }
+      .kpi-card { padding:15px 13px; }
+      .rate-chart { width:58px; height:58px; }
+      .rate-chart::after { width:42px; height:42px; }
+      .agreement-breakdown { grid-template-columns:minmax(170px,1fr) repeat(4,minmax(130px,1fr)); }
+      .db-grid { grid-template-columns:340px minmax(0,1fr); }
+    }
+    @media (max-width:980px) {
+      .sidebar { position:static; width:100%; height:auto; }
+      .top-header { position:static; }
+      .content-area { padding:14px; }
+      .kpi-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .submission-overview-card { grid-column:1/-1; }
+      .agreement-breakdown { grid-template-columns:1fr 1fr; }
+      .breakdown-title { grid-column:1/-1; }
+      .channel-sal-list-body { grid-template-columns:1fr; height:calc(var(--case-row-height) * 3); }
+      .channel-sal-case:nth-child(even) { border-left:0; }
+      .db-grid { grid-template-columns:1fr; }
+      .member-list-panel, .detail-panel { max-height:none; }
+    }
+    /* SF活歴エクスポート */
+    .sf-export-panel { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; margin:0 0 14px; padding:14px 16px; border:1px solid #c4b5fd; border-radius:14px; background:linear-gradient(135deg,#faf8ff,#fff); box-shadow:var(--shadow-soft); }
+    .sf-export-title { color:#312e81; font-size:.88rem; font-weight:900; }
+    .sf-export-summary { display:flex; flex-wrap:wrap; gap:7px 14px; margin-top:5px; color:#64748b; font-size:.7rem; font-weight:800; }
+    .sf-export-summary strong { color:#7c3aed; font-size:.9rem; }
+    .sf-export-message { margin-top:5px; color:#64748b; font-size:.68rem; line-height:1.45; font-weight:700; }
+    .sf-export-message.error { color:#b91c1c; }
+    .sf-export-actions { display:flex; align-items:center; gap:8px; }
+    .sf-export-folder { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border:1px solid #ddd6fe; border-radius:10px; background:white; color:#7c3aed; text-decoration:none; }
+    .sf-export-button { min-height:40px; border:0; border-radius:10px; padding:9px 14px; background:#7c3aed; color:white; font-size:.76rem; font-weight:900; cursor:pointer; white-space:nowrap; }    .sf-export-button.sf-export-test { background:#fff; color:#7c3aed; border:1px solid #c4b5fd; }
+    .sf-export-button.sf-export-test:disabled { background:#f8fafc; color:#94a3b8; border-color:#e2e8f0; }
+
+    .sf-export-button:disabled { background:#cbd5e1; color:#64748b; cursor:not-allowed; }
+    .sf-export-result-link { color:#047857; font-weight:900; }
+    @media(max-width:980px){.sf-export-panel{grid-template-columns:1fr}.sf-export-actions{justify-content:flex-end}}
+    /* 2026-10 入力項目の表示（週報確認・履歴で共通） */
+    .af-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 10px; margin-top:10px; }
+    .af-item { min-width:0; padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; }
+    .af-label { color:#64748b; font-size:.68rem; font-weight:900; }
+    .af-value { margin-top:2px; color:#0f172a; font-size:.86rem; font-weight:700; overflow-wrap:anywhere; }
+    .af-long { margin-top:10px; }
+    .af-long-body { margin-top:4px; padding:10px 12px; border:1px solid #e2e8f0; border-left:4px solid #94a3b8; border-radius:8px; background:#f8fafc; color:#1e293b; font-size:.88rem; font-weight:500; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .af-long.tone-review .af-long-body { border-left-color:#0ea5e9; background:#f0f9ff; }
+    .af-long.tone-action .af-long-body { border-left-color:#10b981; background:#f0fdf4; }
+    .af-long.tone-month .af-long-body { border-left-color:#7c3aed; background:#faf5ff; }
+    .af-long.tone-prev .af-long-body { border-left-color:#f59e0b; background:#fffbeb; }
+    .af-other { margin-top:10px; border:1px dashed #cbd5e1; border-radius:8px; padding:6px 10px; background:#fff; }
+    .af-other summary { cursor:pointer; color:#475569; font-size:.74rem; font-weight:900; }
+    .act-card { background:#fff; border:1px solid var(--border-color); border-left:5px solid #94a3b8; border-radius:var(--radius-md); padding:14px 16px; margin-bottom:12px; }
+    .act-card.t-taido { border-left-color:#f59e0b; } .act-card.t-study { border-left-color:#7c3aed; } .act-card.t-mtg { border-left-color:#3b82f6; } .act-card.t-action { border-left-color:#10b981; } .act-card.t-future { border-left-color:#14b8a6; }
+    .act-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .act-badge { padding:3px 8px; border-radius:6px; font-size:.72rem; font-weight:900; }
+    .act-badge.t-taido { background:#fef3c7; color:#b45309; } .act-badge.t-study { background:#ede9fe; color:#6d28d9; } .act-badge.t-mtg { background:#dbeafe; color:#1d4ed8; } .act-badge.t-action { background:#dcfce7; color:#047857; } .act-badge.t-future { background:#ccfbf1; color:#0f766e; }
+    .act-title { color:#0f172a; font-size:.98rem; font-weight:900; overflow-wrap:anywhere; }
+    .act-time { color:#64748b; font-size:.76rem; font-weight:800; }
+    .act-sal { padding:3px 8px; border:1px solid #fde68a; border-radius:6px; background:#fffbeb; color:#b45309; font-size:.72rem; font-weight:900; }
+    .act-date-head { margin:18px 0 8px; padding-bottom:5px; border-bottom:2px solid #e2e8f0; color:#475569; font-weight:900; }
+    .detail-empty-note { padding:14px; border:1px dashed #cbd5e1; border-radius:10px; color:#94a3b8; font-size:.84rem; font-weight:800; text-align:center; }
+
+    /* チャネルSAL進捗タブ／滞留アラート */
+.tab-badge { display:inline-block; min-width:20px; margin-left:6px; padding:1px 7px; border-radius:999px; background:#dc2626; color:#fff; font-size:.72rem; font-weight:900; text-align:center; vertical-align:middle; }
+.tab-badge[hidden] { display:none; }
+.channel-sal-alert { margin:0 0 14px; border:1px solid #fecaca; border-left:5px solid #dc2626; border-radius:12px; background:#fef2f2; overflow:hidden; }
+.channel-sal-alert[hidden] { display:none; }
+.channel-sal-alert-head { padding:10px 14px; color:#b91c1c; font-size:.85rem; font-weight:900; }
+.channel-sal-alert-body { max-height:260px; overflow-y:auto; background:#fff; }
+.channel-sal-case.is-stale { background:#fff7f7; }
+.sal-days-badge { display:inline-block; margin-right:6px; padding:2px 8px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:.68rem; font-weight:900; }
+.sal-days-badge.stale { background:#dc2626; color:#fff; }
+.view-section#view-channel-sal .channel-sal-panel { margin-top:0; }
+/* チャネルSAL進捗タブ：縦長の一覧（ページ全体でスクロール） */
+.view-section#view-channel-sal { height:auto; }
+.view-section#view-channel-sal .channel-sal-list-body {
+  display:block; height:auto; max-height:none; overflow:visible;
+  scroll-snap-type:none; grid-auto-rows:auto;
+}
+.view-section#view-channel-sal .channel-sal-alert-body { max-height:none; overflow:visible; }
+.view-section#view-channel-sal .channel-sal-case {
+  height:auto; min-height:58px; overflow:visible; scroll-snap-align:none;
+  border-left:0; padding:12px 14px;
+}
+.view-section#view-channel-sal .channel-sal-case:nth-child(even) { border-left:0; }
+.view-section#view-channel-sal .channel-sal-case-title,
+.view-section#view-channel-sal .channel-sal-case-meta {
+  overflow:visible; text-overflow:clip; white-space:normal;
+}
+    /* ===== SMBC専用：提出状況・催促・振り返りボード（2026-11-04）===== */
+    .smbc-board[hidden] { display:none; }
+    .smbc-board { display:grid; gap:14px; }
+    .smbc-status-card { background:#fff; border:1px solid var(--border-color); border-radius:16px; padding:18px 20px; box-shadow:var(--shadow-soft); }
+    .smbc-status-head { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .smbc-status-title { display:flex; align-items:center; gap:10px; font-size:1rem; font-weight:900; color:#0f172a; }
+    .smbc-week { padding:4px 10px; border-radius:999px; background:#e0f2fe; color:#0369a1; font-size:.74rem; font-weight:900; }
+    .smbc-counts { display:flex; align-items:baseline; gap:18px; color:#64748b; font-size:.78rem; font-weight:800; }
+    .smbc-counts strong { margin-right:3px; color:#0f172a; font-size:1.45rem; }
+    .smbc-counts .c-done strong { color:#059669; }
+    .smbc-counts .c-partial strong { color:#d97706; }
+    .smbc-counts .c-none strong { color:#dc2626; }
+    .smbc-progress { display:flex; height:8px; margin:12px 0 14px; overflow:hidden; border-radius:999px; background:#e2e8f0; }
+    .smbc-progress span { display:block; height:100%; }
+    .smbc-progress .p-done { background:#10b981; }
+    .smbc-progress .p-partial { background:#f59e0b; }
+    .smbc-people { display:flex; flex-wrap:wrap; gap:8px; }
+    .smbc-person { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border:1px solid var(--border-color); border-radius:999px; background:#fff; color:#0f172a; font-size:.8rem; font-weight:800; cursor:pointer; }
+    .smbc-person:hover { background:#f8fafc; }
+    .smbc-person small { color:#94a3b8; font-weight:700; }
+    .smbc-dot { width:8px; height:8px; border-radius:50%; background:#cbd5e1; flex:0 0 auto; }
+    .st-done .smbc-dot { background:#10b981; }
+    .st-partial .smbc-dot { background:#f59e0b; }
+    .st-none .smbc-dot { background:#ef4444; }
+    .smbc-remind-btn { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:9px 16px; border:0; border-radius:10px; background:#4a154b; color:#fff; font-size:.82rem; font-weight:900; cursor:pointer; }
+    .smbc-remind-btn:disabled { background:#cbd5e1; color:#64748b; cursor:not-allowed; }
+    .smbc-remind-status { margin-top:8px; color:#64748b; font-size:.74rem; font-weight:800; }
+    .smbc-remind-status.ok { color:#047857; } .smbc-remind-status.info { color:#0369a1; } .smbc-remind-status.error { color:#dc2626; }
+    .smbc-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .smbc-toolbar-title { font-size:1rem; font-weight:900; color:#0f172a; }
+    .smbc-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .smbc-seg { display:inline-flex; gap:4px; padding:4px; border-radius:10px; background:#e2e8f0; }
+    .smbc-seg button { border:0; border-radius:7px; padding:6px 12px; background:transparent; color:#64748b; font-size:.78rem; font-weight:900; cursor:pointer; }
+    .smbc-seg button.active { background:#fff; color:#0284c7; box-shadow:0 2px 6px rgba(15,23,42,.08); }
+    .smbc-search { width:190px; min-height:36px; padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:.8rem; }
+    .smbc-ghost { border:1px solid #cbd5e1; border-radius:8px; padding:7px 12px; background:#fff; color:#334155; font-size:.76rem; font-weight:900; cursor:pointer; white-space:nowrap; }
+    .smbc-ghost:hover { background:#f8fafc; }
+    .smbc-cards { display:grid; gap:14px; }
+    .smbc-card { padding:16px 18px; border:1px solid var(--border-color); border-left:5px solid #10b981; border-radius:14px; background:#fff; box-shadow:var(--shadow-soft); scroll-margin-top:90px; }
+    .smbc-card.st-partial { border-left-color:#f59e0b; }
+    .smbc-card.st-none { border-left-color:#ef4444; }
+    .smbc-card.flash { box-shadow:0 0 0 3px rgba(14,165,233,.35); }
+    .smbc-card-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+    .smbc-name { font-size:1.05rem; font-weight:900; color:#0f172a; }
+    .smbc-badge { padding:3px 9px; border-radius:999px; font-size:.7rem; font-weight:900; }
+    .st-done .smbc-badge { background:#dcfce7; color:#047857; }
+    .st-partial .smbc-badge { background:#fef3c7; color:#b45309; }
+    .st-none .smbc-badge { background:#fee2e2; color:#b91c1c; }
+    .smbc-meta { color:#64748b; font-size:.74rem; font-weight:800; }
+    .smbc-card-head .smbc-ghost { margin-left:auto; }
+    .smbc-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .smbc-extra { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; margin-top:10px; }
+    .smbc-col { min-width:0; padding:10px 12px; border-top:4px solid #94a3b8; border-radius:10px; background:#f8fafc; }
+    .smbc-col.tone-prev { border-top-color:#f59e0b; background:#fffbeb; }
+    .smbc-col.tone-review { border-top-color:#0ea5e9; background:#f0f9ff; }
+    .smbc-col.tone-action { border-top-color:#10b981; background:#f0fdf4; }
+    .smbc-col.tone-month { border-top-color:#7c3aed; background:#faf5ff; }
+    .smbc-col.tone-issue { border-top-color:#64748b; background:#f8fafc; }
+    .smbc-col-label { margin-bottom:6px; color:#475569; font-size:.72rem; font-weight:900; }
+    .smbc-text { display:-webkit-box; -webkit-line-clamp:7; -webkit-box-orient:vertical; overflow:hidden; color:#1e293b; font-size:.86rem; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .smbc-card.expanded .smbc-text { display:block; -webkit-line-clamp:unset; overflow:visible; }
+    .smbc-text.empty { color:#94a3b8; font-weight:700; }
+    .smbc-col-wide { grid-column:span 2; }   /* 2026-11-06：振り返り＆打ち手が1つの欄のとき、2列ぶん使う */
+    .smbc-card .smbc-col-wide .smbc-text { -webkit-line-clamp:12; }
+    .smbc-empty { padding:34px 20px; border:1px dashed #cbd5e1; border-radius:12px; background:#fff; color:#64748b; text-align:center; font-weight:800; }
+    .smbc-remind-list { display:grid; gap:6px; max-height:230px; overflow:auto; margin-bottom:12px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; }
+    .smbc-remind-item { display:flex; align-items:center; gap:8px; color:#0f172a; font-size:.84rem; font-weight:800; }
+    .smbc-remind-item small { color:#b45309; font-weight:800; }
+    @media (max-width:1100px) { .smbc-flow { grid-template-columns:1fr; } .smbc-col-wide { grid-column:auto; } }
+ /* 2026-11-10 サイドバー＝画面の切り替え／上部＝チャネルの切り替え */
+    .side-nav-btn { justify-content:flex-start; }
+    .side-nav-btn i { width:18px; margin-right:8px; text-align:center; }
+    .top-header-title { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .top-header-sub { color:var(--text-muted); font-size:.75rem; font-weight:800; }
+    .top-header-controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .channel-switch { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 14px; border:1px solid #bae6fd; border-radius:999px; background:#f0f9ff; }
+    .channel-switch label { color:#0369a1; font-size:.78rem; font-weight:900; white-space:nowrap; }
+    .channel-switch select { min-width:180px; min-height:38px; border:1px solid #cbd5e1; border-radius:999px; padding:6px 14px; background:#fff; color:var(--text-main); font-size:.9rem; font-weight:900; cursor:pointer; }
+    .channel-switch select:disabled { opacity:.55; cursor:not-allowed; }
+    .channel-switch-note { color:#64748b; font-size:.7rem; font-weight:800; white-space:nowrap; }
+    .channel-switch-note[hidden], .main-nav-tabs[hidden] { display:none; }
+      /* 2026-11-10 サイドバーのカテゴリ分け */
+    .side-nav-group + .side-nav-group { margin-top:18px; }
+    .side-nav-group-title { margin:0 0 6px 4px; color:#94a3b8; font-size:.7rem; font-weight:900; letter-spacing:1px; }
+    @media (max-width:980px) {
+      #sideNav { display:flex; gap:6px; }
+      .side-nav-group { display:flex; gap:6px; margin:0 !important; }
+      .side-nav-group-title { display:none; }
+    }
+        /* 2026-11-10 活動ログ（提案プロダクト別・SF拠点別）共通のメンバー・期間 */
+    .log-filters { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 14px; border:1px solid #ddd6fe; border-radius:999px; background:#faf5ff; }
+    .log-filters[hidden] { display:none; }
+    .log-filters label { color:#6d28d9; font-size:.78rem; font-weight:900; white-space:nowrap; }
+    .log-filters select { min-height:38px; border:1px solid #cbd5e1; border-radius:999px; padding:6px 12px; background:#fff; color:var(--text-main); font-size:.85rem; font-weight:800; cursor:pointer; }
+    .log-filters select:disabled { opacity:.55; cursor:not-allowed; }
+      /* 2026-11-10 AE商談への合意率・確定率のカード（見出しの補足を小さく） */
+    .kpi-label small { display:block; margin-top:2px; color:#94a3b8; font-size:.66rem; font-weight:800; }
+    .kpi-card:nth-child(3)::before { background:#f59e0b; }
+  </style>
+</head>
+<body>
+<div id="loadingOverlay">
+  <!-- 2026-11-06：待ち時間の表示（動く絵文字＋進み具合（%）＋ひとこと）。中身は script の funLoaderHtml が作る -->
+  <div id="adminLoaderAnim" class="admin-loader-anim"></div>
+  <!-- 見出し・版・再読み込みボタンは、読み込めなかったときだけ出す（showLoadingDetails_） -->
+  <div id="loadingDetails" hidden style="text-align:center;">
+    <h4 class="fw-bold" style="color: var(--text-main); font-size:.95rem; margin:6px 0 0;" id="loadingTitle">接続準備中</h4>
+    <div style="margin-top:8px;font-size:12px;font-weight:800;color:#64748b;">管理画面 v2026.08.21-02</div>
+    <button type="button" class="btn btn-outline-primary btn-sm mt-3" onclick="loadDashboardData_()">データを再読み込み</button>
+  </div>
+  <p class="text-danger fw-bold mt-2" id="loadingErrorMsg"></p>
+</div>
+<div class="dashboard-layout">
+
+    <div class="sidebar">
+    <div class="brand-logo"><i class="fa-solid fa-chart-pie"></i> Report Admin</div>
+        <nav id="sideNav">
+      <div class="side-nav-group">
+        <div class="side-nav-group-title">週報</div>
+        <button type="button" class="team-btn side-nav-btn active" data-page="overview" onclick="switchPage('overview')"><span><i class="fa-solid fa-calendar-week"></i>今週の概要</span></button>
+      </div>
+      <div class="side-nav-group">
+        <div class="side-nav-group-title">活動ログ</div>
+        <button type="button" class="team-btn side-nav-btn" data-page="history" onclick="switchPage('history')"><span><i class="fa-solid fa-chart-column"></i>履歴・Q分析</span></button>
+        <button type="button" class="team-btn side-nav-btn" data-page="product" onclick="switchPage('product')"><span><i class="fa-solid fa-chart-bar"></i>プロダクト別</span></button>
+        <button type="button" class="team-btn side-nav-btn" data-page="site" onclick="switchPage('site')"><span><i class="fa-solid fa-building"></i>SF拠点別</span></button>
+      </div>
+      <div class="side-nav-group">
+        <div class="side-nav-group-title">SET管理</div>
+        <button type="button" class="team-btn side-nav-btn" data-page="sf-export" onclick="switchPage('sf-export')"><span><i class="fa-brands fa-salesforce"></i>SF活歴エクスポート</span></button>
+      </div>
+    </nav>
+    </div>
+  <div class="main-wrapper">
+    <div class="top-header">
+      <div class="top-header-title">
+        <h3 id="currentPageTitle" style="font-weight: 900; margin: 0;">今週の概要</h3>
+        <div class="top-header-sub" id="currentTeamName">-</div>
+      </div>
+      <div class="top-header-controls">
+        <div class="channel-switch">
+          <label for="globalTeamSelect"><i class="fa-solid fa-layer-group"></i> チャネル</label>
+          <select id="globalTeamSelect" onchange="selectTeam(this.value)" aria-label="表示するチャネル"></select>
+          <span class="channel-switch-note" id="globalTeamNote" hidden>全チャネル共通</span>
+        </div>
+                <div class="log-filters" id="logFilters" hidden>
+          <label for="logMemberSelect"><i class="fa-solid fa-user"></i> メンバー</label>
+          <select id="logMemberSelect" onchange="anReloadLog()"><option value="">全員</option></select>
+          <label for="logRangeSelect"><i class="fa-regular fa-calendar"></i> 期間</label>
+          <select id="logRangeSelect" onchange="anReloadLog()">
+            <option value="month">今月</option>
+            <option value="quarter" selected>今Q</option>
+            <option value="all">全期間</option>
+          </select>
+        </div>
+        <div class="period-toggle" id="globalPeriodToggle">
+        <button class="period-btn" id="btnPeriodCurrent" onclick="switchPeriod('current')">
+              <i class="fa-solid fa-calendar-day"></i> 今週分
+          </button>
+          <button class="period-btn active" id="btnPeriodLast" onclick="switchPeriod('last')">
+              <i class="fa-solid fa-clock-rotate-left"></i> 先週分
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="content-area">
+          <div class="main-nav-tabs" id="overviewTabs">
+        <div class="nav-tab active" id="navTabDashboard" data-view="dashboard" onclick="switchView('dashboard', this)"><i class="fa-solid fa-chart-line me-1"></i> 週報確認</div>
+        <div class="nav-tab" id="navTabChannelSal" data-view="channel-sal" onclick="switchView('channel-sal', this)"><i class="fa-solid fa-arrow-trend-up me-1"></i> チャネルSAL進捗<span class="tab-badge" id="channelSalTabBadge" hidden></span></div>
+        <div class="nav-tab" id="navTabReflection" data-view="reflection" onclick="switchView('reflection', this)"><i class="fa-solid fa-book-open-reader me-1"></i> 打ち手・振り返り</div>
+      </div>
+      <div id="view-dashboard" class="view-section active">
+        <!-- 2026-11-04 SMBC専用ボード（SMBCを選んだときだけ表示。中身は下の「SMBC専用」の script が作る） -->
+        <div id="smbcBoard" class="smbc-board" hidden></div>
+
+
+        <div class="kpi-row">
+          <div class="kpi-card submission-overview-card">
+            <div class="submission-rate-block">
+              <div class="submission-card-heading"><span class="submission-icon"><i class="fa-solid fa-file-circle-check"></i></span><span class="kpi-label">提出状況</span></div>
+              <div class="kpi-value" id="kpiSubmit">-</div>
+              <div class="kpi-trend" id="kpiSubmitTrend">-</div>
+            </div>
+            <div class="submission-status-block">
+              <div class="submission-status-head">
+                <span class="submission-period" id="actionPeriodLabel">今週分</span>
+                <div class="submission-alert"><span>未完了</span><strong id="actionUnsubmittedCount">-名</strong></div>
+              </div>
+              <div class="submission-progress-track" role="progressbar" aria-label="週報の提出進捗" aria-valuemin="0" aria-valuemax="100">
+                <span class="submission-progress-done" id="submissionDoneBar"></span>
+                <span class="submission-progress-input" id="submissionProgressBar"></span>
+              </div>
+              <div class="submission-legend">
+                <span><i class="done"></i>完了 <strong id="submissionDoneCount">0</strong></span>
+                <span><i class="input"></i>入力途中 <strong id="submissionInProgressCount">0</strong></span>
+                <span><i class="yet"></i>未着手 <strong id="submissionNotStartedCount">0</strong></span>
+              </div>
+              <div class="admin-action-helper" id="actionHelperText">提出状況を確認しています。</div>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-users"></i></div>
+            <div><div class="kpi-label">帯同数（総計）</div><div class="kpi-value" id="kpiTaido">-</div><div class="kpi-trend" id="kpiTaidoTrend">-</div></div>
+          </div>
+                    <div class="kpi-card">
+            <div class="rate-chart" id="kpiAeAgreeChart"><span class="rate-chart-value" id="kpiAeAgreeRate">-</span></div>
+            <div><div class="kpi-label">AE商談への合意率<small>（SAL日程調整中＋確定済み）</small></div><div class="kpi-detail" id="kpiAeAgreeDetail">-</div><div class="kpi-trend" id="kpiAeAgreeTrend">-</div></div>
+          </div>
+          <div class="kpi-card">
+            <div class="rate-chart" id="kpiAeFixedChart"><span class="rate-chart-value" id="kpiAeFixedRate">-</span></div>
+            <div><div class="kpi-label">AE商談の確定率<small>（SAL確定済み）</small></div><div class="kpi-detail" id="kpiAeFixedDetail">-</div><div class="kpi-trend" id="kpiAeFixedTrend">-</div></div>
+          </div>
+        </div>
+        <div class="db-grid">
+          <div class="member-list-panel">
+            <div class="member-tabs">
+              <div class="m-tab active" id="tabDone" onclick="switchMemberTab('done')">提出済 (<span id="countDone">0</span>)</div>
+              <div class="m-tab" id="tabYet" onclick="switchMemberTab('yet')">未完了 (<span id="countYet">0</span>)</div>
+            </div>
+            <div class="member-tools">
+              <div class="member-search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="memberSearch" class="member-search" type="search" placeholder="氏名で検索" oninput="memberSearchText=this.value;renderMemberList()"></div>
+              <select id="memberSort" class="member-sort" onchange="memberSortMode=this.value;renderMemberList()">
+                <option value="name">氏名順</option>
+                <option value="taido">帯同件数順</option>
+                <option value="sal">SAL件数順</option>
+                <option value="submittedAt">提出日時順</option>
+              </select>
+            </div>
+            <div class="member-metric-guide"><i class="fa-solid fa-circle-info"></i> 名前下：日別提出数・打ち手提出状況・SAL件数 / 帯同件数</div>
+            <div class="member-scroll" id="memberListContainer"></div>
+            <div class="member-reminder-area" id="manualReminderArea" hidden>
+              <div class="member-reminder-copy">
+                <strong><i class="fa-brands fa-slack"></i> 追加の再通知</strong>
+                <span>自動通知後も未完了の人へ、必要な場合だけ送信します。</span>
+              </div>
+              <button type="button" class="member-reminder-button" id="manualReminderBtn" onclick="sendManualUnsubmittedFromDashboard()" disabled>確認中</button>
+              <div class="manual-reminder-status" id="manualReminderStatus">送信前に文章を確認・編集できます。</div>
+            </div>
+          </div>
+
+          <div class="detail-panel" id="detailPane">
+            <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; color:#cbd5e1;">
+              <i class="fa-regular fa-hand-pointer mb-3" style="font-size: 3rem;"></i>
+              <h5 class="fw-bold">メンバーを選択してください</h5>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="view-channel-sal" class="view-section">
+  <div class="admin-history-header">
+    <div>
+      <h4><i class="fa-solid fa-arrow-trend-up text-primary me-2"></i>チャネルSAL進捗</h4>
+      <p>「AE商談の日程調整中」のまま動きがない案件をアラート表示します。</p>
+    </div>
+  </div>
+  <div class="channel-sal-alert" id="channelSalAlert" hidden>
+    <div class="channel-sal-alert-head"><i class="fa-solid fa-triangle-exclamation me-1"></i><span id="channelSalAlertTitle"></span></div>
+    <div class="channel-sal-alert-body" id="channelSalAlertList"></div>
+  </div>
+
+ <section class="channel-sal-panel" aria-labelledby="channelSalTitle">
+  <div class="channel-sal-head">
+    <div>
+      <div class="channel-sal-title" id="channelSalTitle"><i class="fa-solid fa-arrow-trend-up text-primary me-1"></i> チャネルSAL進捗</div>
+      <div class="channel-sal-scope" id="channelSalScope">全チーム・全期間の最新ステータス</div>
+    </div>
+    <select id="channelSalOwnerFilter" class="channel-sal-filter" onchange="renderChannelSalSummary()" aria-label="担当者で絞り込み">
+      <option value="">全員を表示</option>
+    </select>
+  </div>
+  <div class="channel-sal-kpis">
+    <div class="channel-sal-kpi scheduled"><span class="channel-sal-kpi-label">AE商談の日程調整済み</span><strong class="channel-sal-kpi-value"><span id="channelSalScheduled">0</span>件</strong></div>
+    <div class="channel-sal-kpi scheduling"><span class="channel-sal-kpi-label">AE商談の日程調整中</span><strong class="channel-sal-kpi-value"><span id="channelSalScheduling">0</span>件</strong></div>
+    <div class="channel-sal-kpi closed"><span class="channel-sal-kpi-label">帯同訪問にて終了</span><strong class="channel-sal-kpi-value"><span id="channelSalClosed">0</span>件</strong></div>
+  </div>
+  <details class="channel-sal-list" open>
+    <summary><span><i class="fa-solid fa-clock me-1"></i> AE商談の日程調整中 案件一覧</span><span id="channelSalSchedulingListCount">0件</span></summary>
+    <div class="channel-sal-list-body" id="channelSalSchedulingList"></div>
+  </details>
+</section>
+
+</div>
+      <div id="view-sf-export" class="view-section">
+        <div class="admin-history-header">
+          <div>
+            <h4><i class="fa-solid fa-cloud-arrow-up me-2" style="color:#7c3aed;"></i>Salesforce活歴エクスポート</h4>
+            <p>拠点を紐づけた活動を確認し、インポート用ファイルを作成します。自動の作成は月に1回（毎月第1火曜日11時）です。</p>
+          </div>
+          <button type="button" class="admin-history-refresh" onclick="loadSfActivityExportStatus()">
+            <i class="fa-solid fa-rotate me-1"></i> 更新
+          </button>
+        </div>
+        <section class="sf-export-panel" aria-labelledby="sfExportTitle">
+          <div>
+            <div class="sf-export-title" id="sfExportTitle"><i class="fa-solid fa-file-export me-1"></i> インポート用ファイルの作成</div>
+          <div class="sf-export-summary">
+             <span>未出力・出力可能 <strong id="sfExportPendingCount">-</strong>件 <span id="sfExportPeriodText" style="color: #6d28d9; font-weight: 800; margin-left: 4px;"></span></span>
+             <span>出力対象外 <strong id="sfExportExcludedCount">-</strong>件</span>
+             <span>一括出力は20件以上</span>
+          </div>
+            <div class="sf-export-message" id="sfExportMessage">タブを開くと出力状況を確認します。</div>
+          </div>
+          <div class="sf-export-actions">
+            <a class="sf-export-folder" id="sfExportFolderLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="出力フォルダを開く"><i class="fa-regular fa-folder-open"></i></a>
+            <button type="button" class="sf-export-button sf-export-test" id="sfExportTestButton" onclick="exportSfActivitiesTest()" disabled><i class="fa-solid fa-vial"></i> テスト出力</button>
+            <button type="button" class="sf-export-button" id="sfExportButton" onclick="exportSfActivities()" disabled><i class="fa-solid fa-file-export"></i> インポート用ファイルを作成</button>
+
+          </div>
+        </section>
+      </div>
+      <div id="view-history" class="view-section">
+        <div class="admin-history-header">
+          <div>
+            <h4><i class="fa-solid fa-chart-column text-primary me-2"></i>履歴・Q分析</h4>
+            <p>Q累計の実績と提出済み週報を、チーム全体・個人単位で確認できます。</p>
+          </div>
+          <button type="button" class="admin-history-refresh" onclick="loadAdminHistory(true)">
+            <i class="fa-solid fa-rotate me-1"></i> 更新
+          </button>
+        </div>
+        <div class="admin-history-toolbar">
+          <div class="admin-history-field">
+            <label for="adminHistoryScope">表示対象</label>
+            <select id="adminHistoryScope" onchange="changeAdminHistoryScope()">
+              <option value="">チーム全体</option>
+            </select>
+          </div>
+          <div class="admin-history-quarter" id="adminHistoryQuarter">
+            <i class="fa-solid fa-chart-column"></i> 対象Qを読込中
+          </div>
+        </div>
+        <div class="admin-history-loading" id="adminHistoryLoading">
+          履歴を読み込んでいます
+        </div>
+        <div class="admin-history-content" id="adminHistoryContent">
+          <div class="admin-history-summary">
+            <div class="admin-history-summary-card" style="--metric-color:#0284c7;">
+              <span class="admin-history-summary-label"><i class="fa-solid fa-person-walking"></i>Q累計 帯同</span>
+              <span class="admin-history-summary-value" id="adminHistoryTaido">-</span>
+              <div class="admin-history-deltas"><div class="admin-history-delta-row"><span>前週比</span><span class="admin-history-delta" id="adminHistoryTaidoWeek">-</span></div><div class="admin-history-delta-row"><span>前月比</span><span class="admin-history-delta" id="adminHistoryTaidoMonth">-</span></div></div>
+            </div>
+            <div class="admin-history-summary-card" style="--metric-color:#059669;">
+              <span class="admin-history-summary-label"><i class="fa-solid fa-rocket"></i>Q累計 SAL化</span>
+              <span class="admin-history-summary-value" id="adminHistorySal">-</span>
+              <div class="admin-history-deltas"><div class="admin-history-delta-row"><span>前週比</span><span class="admin-history-delta" id="adminHistorySalWeek">-</span></div><div class="admin-history-delta-row"><span>前月比</span><span class="admin-history-delta" id="adminHistorySalMonth">-</span></div></div>
+            </div>
+            <div class="admin-history-summary-card" style="--metric-color:#7c3aed;">
+              <span class="admin-history-summary-label"><i class="fa-solid fa-book-open"></i>Q累計 勉強会</span>
+              <span class="admin-history-summary-value" id="adminHistoryStudy">-</span>
+              <div class="admin-history-deltas"><div class="admin-history-delta-row"><span>前週比</span><span class="admin-history-delta" id="adminHistoryStudyWeek">-</span></div><div class="admin-history-delta-row"><span>前月比</span><span class="admin-history-delta" id="adminHistoryStudyMonth">-</span></div></div>
+            </div>
+            <div class="admin-history-summary-card" style="--metric-color:#2563eb;">
+              <span class="admin-history-summary-label"><i class="fa-regular fa-comments"></i>Q累計 打合せ</span>
+              <span class="admin-history-summary-value" id="adminHistoryMtg">-</span>
+              <div class="admin-history-deltas"><div class="admin-history-delta-row"><span>前週比</span><span class="admin-history-delta" id="adminHistoryMtgWeek">-</span></div><div class="admin-history-delta-row"><span>前月比</span><span class="admin-history-delta" id="adminHistoryMtgMonth">-</span></div></div>
+            </div>
+            <div class="admin-history-summary-card" style="--metric-color:#ea580c;">
+              <span class="admin-history-summary-label"><i class="fa-solid fa-chart-pie"></i>Q累計 SAL化率</span>
+              <span class="admin-history-summary-value" id="adminHistorySalRate">-</span>
+              <div class="admin-history-deltas"><div class="admin-history-delta-row"><span>前週比</span><span class="admin-history-delta" id="adminHistoryRateWeek">-</span></div><div class="admin-history-delta-row"><span>前月比</span><span class="admin-history-delta" id="adminHistoryRateMonth">-</span></div></div>
+            </div>
+          </div>
+          <details class="admin-history-compare">
+            <summary><i class="fa-solid fa-code-compare text-primary me-2"></i>週・月を指定して比較する</summary>
+            <div class="admin-history-compare-body">
+              <div class="admin-history-compare-controls">
+                <div class="admin-history-compare-mode">
+                  <button type="button" class="active" id="adminCompareWeekBtn" onclick="setAdminHistoryCompareMode('week')">週</button>
+                  <button type="button" id="adminCompareMonthBtn" onclick="setAdminHistoryCompareMode('month')">月</button>
+                </div>
+                <div class="admin-history-field"><label for="adminHistoryCompareA">期間A</label><select id="adminHistoryCompareA" onchange="renderAdminHistoryComparison()"></select></div>
+                <div class="admin-history-compare-vs">VS</div>
+                <div class="admin-history-field"><label for="adminHistoryCompareB">期間B</label><select id="adminHistoryCompareB" onchange="renderAdminHistoryComparison()"></select></div>
+              </div>
+              <div class="admin-history-compare-results" id="adminHistoryCompareResults"></div>
+            </div>
+          </details>
+          <div class="admin-history-period-tabs">
+            <button type="button" class="admin-history-period-btn active" data-admin-history-period="0" onclick="selectAdminHistoryPeriod('0')">今週<small id="adminHistoryWeek0">-</small></button>
+            <button type="button" class="admin-history-period-btn" data-admin-history-period="-1" onclick="selectAdminHistoryPeriod('-1')">先週<small id="adminHistoryWeek1">-</small></button>
+            <button type="button" class="admin-history-period-btn" data-admin-history-period="-2" onclick="selectAdminHistoryPeriod('-2')">先々週<small id="adminHistoryWeek2">-</small></button>
+            <button type="button" class="admin-history-period-btn" data-admin-history-period="past" onclick="selectAdminHistoryPeriod('past')">過去<small>月別</small></button>
+          </div>
+          <div class="admin-history-month-picker" id="adminHistoryMonthPicker">
+            <label for="adminHistoryMonth">表示月</label>
+            <select id="adminHistoryMonth" onchange="renderAdminHistoryReports()"></select>
+          </div>
+          <div class="admin-history-notice" id="adminHistoryNotice"></div>
+          <div class="admin-history-report-list" id="adminHistoryReportList"></div>
+        </div>
+      </div>
+         <?!= HtmlService.createHtmlOutputFromFile('analytics_ui').getContent(); ?>
+         <div id="view-robo" class="view-section">
+        <div class="slide-admin-shell">
+          <div class="slide-admin-head">
+            <div>
+              <h4><i class="fa-solid fa-layer-group me-2" style="color:#7c3aed"></i>スライド作成依頼 管理</h4>
+              <p>申請内容の確認、ROVO用コピー、JSON検証、テンプレート反映、承認後のSlack共有をここで行います。</p>
+            </div>
+            <div class="slide-admin-links">
+              <a id="slideRovoLink" class="slide-admin-link" href="#" target="_blank"><i class="fa-solid fa-robot"></i>ROVOを開く</a>
+              <a id="slideOutputFolderLink" class="slide-admin-link" href="#" target="_blank"><i class="fa-brands fa-google-drive"></i>完成フォルダ</a>
+            </div>
+          </div>
+          <div class="slide-kpis">
+            <div class="slide-kpi"><div class="slide-kpi-label">全依頼</div><div class="slide-kpi-value" id="slideKpiTotal">-</div></div>
+            <div class="slide-kpi"><div class="slide-kpi-label">未着手</div><div class="slide-kpi-value" id="slideKpiNew">-</div></div>
+            <div class="slide-kpi"><div class="slide-kpi-label">ROVO作成中</div><div class="slide-kpi-value" id="slideKpiRovo">-</div></div>
+            <div class="slide-kpi"><div class="slide-kpi-label">確認待ち</div><div class="slide-kpi-value" id="slideKpiReview">-</div></div>
+            <div class="slide-kpi"><div class="slide-kpi-label">完了</div><div class="slide-kpi-value" id="slideKpiDone">-</div></div>
+          </div>
+          <div class="slide-filters">
+            <select id="slideStatusFilter" class="slide-filter-input" onchange="loadSlideRequests(true)">
+              <option value="すべて">すべてのステータス</option>
+              <option value="未着手">未着手</option>
+              <option value="ROVO作成中">ROVO作成中</option>
+              <option value="スライド確認待ち">スライド確認待ち</option>
+              <option value="完了">完了</option>
+              <option value="差し戻し">差し戻し</option>
+            </select>
+            <input id="slideKeywordFilter" class="slide-filter-input" placeholder="申請者・銀行・エリア・依頼IDで検索" onkeydown="if(event.key==='Enter')loadSlideRequests(true)">
+            <button type="button" class="slide-refresh-btn" onclick="loadSlideRequests(true)"><i class="fa-solid fa-rotate me-1"></i>更新</button>
+          </div>
+          <div id="slideRequestStatus" class="rovo-step-status">依頼を読み込んでいます...</div>
+          <div id="slideRequestList" class="slide-request-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="manual-reminder-editor" id="manualReminderEditor" hidden onclick="if(event.target===this) closeManualReminderEditor()">
+  <div class="manual-reminder-editor-card" role="dialog" aria-modal="true" aria-labelledby="manualReminderEditorTitle">
+    <div class="manual-reminder-editor-head">
+      <div>
+        <h2 class="manual-reminder-editor-title" id="manualReminderEditorTitle"><i class="fa-brands fa-slack"></i> 再通知の文章を確認</h2>
+        <div class="manual-reminder-editor-context" id="manualReminderEditorContext"></div>
+      </div>
+      <button type="button" class="manual-reminder-editor-close" onclick="closeManualReminderEditor()" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <label class="manual-reminder-editor-label" for="manualReminderMessage">送信する本文</label>
+    <textarea class="manual-reminder-editor-textarea" id="manualReminderMessage" maxlength="1200"></textarea>
+    <div class="manual-reminder-editor-status" id="manualReminderEditorStatus">メンション、週報アプリURLは自動で追加されます。</div>
+    <div class="manual-reminder-editor-actions">
+      <button type="button" class="manual-reminder-editor-cancel" onclick="closeManualReminderEditor()">キャンセル</button>
+      <button type="button" class="manual-reminder-editor-send" id="manualReminderEditorSend" onclick="submitManualUnsubmittedReminder()"><i class="fa-brands fa-slack"></i> この内容で送信</button>
+    </div>
+  </div>
+</div>
+<script>
+// ==========================================================================
+// ■ 待ち時間の表示（2026-11-06）：動く絵文字＋進み具合（%）＋ひとこと
+//   通信の本当の進み具合はわからないので、待った時間から目安の%を出す（最大95%。終わると画面が切り替わって消える）。
+//   funLoaderHtml(メッセージ, 目安ミリ秒, 'small') … 枠の中に出す大きい表示／funInlineHtml(メッセージ, 目安ミリ秒) … ボタンの中に出す小さい表示
+//   見た目（CSS）もここで足すので、CSSファイルは触らなくてよい。
+// ==========================================================================
+var FUN_LOADER_EMOJIS = ["📊", "📈", "🗂️", "🤝", "✨"];
+// ねぎらいのひとこと（2026-11-06）：曜日・時間で変えて、ヒントと交互に出す（最初の1つは必ずねぎらい）
+var FUN_LOADER_FIRST_FIXED = false;
+function funGreetings_(kind) {
+  var now = new Date();
+  var day = now.getDay();
+  var hour = now.getHours();
+  var list;
+  if (kind === 'admin') {
+    list = ['今日もメンバーの報告チェック、ありがとうございます 🙏', 'みんなの記録が、次の一手につながります 🤝'];
+    if (hour < 11) list.push('おはようございます。今日もよろしくお願いします ☀️');
+    return list;
+  }
+  if (kind === 'weekly') {
+    list = ['今週もおつかれさまです ☕', '1週間の記録、ありがとうございます 🙌', '今日もおつかれさまです 🍵', '振り返りまで、あと少しです ✨'];
+  } else {
+    list = ['今日もおつかれさまです ☕', '1日の記録、ありがとうございます 🙌', '毎日コツコツ、ほんとに助かります ✨', '今日の動きが、来週の一手になります 🌱'];
+  }
+  // 金曜・土日・18時以降のひとことは、いちばん先に出す（表示の最初の1つにする：FUN_LOADER_FIRST_FIXED）
+  var special = [];
+  if (day === 5) special.push('今週もおつかれさまです。いい週末を 🍵');
+  if (day === 0 || day === 6) special.push('お休みの日まで、ありがとうございます 🌿');
+  if (hour >= 18) special.push('遅くまでおつかれさまです 🌙');
+  FUN_LOADER_FIRST_FIXED = special.length > 0;
+  return special.concat(list);
+}
+function funMixTips_(tips, greetings) {
+  var out = [];
+  var count = Math.max(tips.length, greetings.length);
+  for (var i = 0; i < count; i++) {
+    out.push(greetings[i % greetings.length]);
+    if (tips[i]) out.push(tips[i]);
+  }
+  return out;
+}
+var FUN_LOADER_TIPS = funMixTips_(["未完了の人には、文章を確認してからSlackで再通知できます", "SMBCチームは、専用ボードで振り返り・打ち手を一覧できます", "履歴・Q分析では、週・月を指定して比べられます", "打ち手・振り返りタブで、キーワード検索ができます", "SF活歴エクスポートは、20件以上で本番ファイルを作れます"], funGreetings_('admin'));
+var funLoaderTimer = null;
+
+function funLoaderStyle() {
+  if (document.getElementById('funLoaderStyle')) return;
+  var style = document.createElement('style');
+  style.id = 'funLoaderStyle';
+  style.textContent = [
+    '.fun-loader{display:flex;align-items:center;gap:14px;padding:16px;margin:8px 0;border-radius:14px;background:#f5f8fb;border:1px solid #e3e9ef;color:#334155;text-align:left;}',
+    '.fun-emoji{font-size:32px;line-height:1;display:inline-block;animation:funBounce .8s ease-in-out infinite;}',
+    '.fun-main{flex:1;min-width:0;}',
+    '.fun-msg{font-weight:700;font-size:.9rem;}',
+    '.fun-pct{color:#2864f0;font-variant-numeric:tabular-nums;margin-left:4px;font-weight:800;}',
+    '.fun-bar{height:6px;background:#e3e9ef;border-radius:99px;overflow:hidden;margin:8px 0 6px;}',
+    '.fun-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#2864f0,#5ec8f0);border-radius:99px;transition:width .25s linear;}',
+    '.fun-tip{font-size:.75rem;color:#64748b;min-height:1.2em;}',
+    '.fun-loader-small{padding:10px 12px;gap:10px;}',
+    '.fun-loader-small .fun-emoji{font-size:22px;}',
+    '.fun-loader-small .fun-tip{display:none;}',
+    '.fun-inline{display:inline-flex;align-items:center;gap:6px;}',
+    '.fun-inline .fun-emoji{font-size:1.05em;}',
+    '.fun-inline .fun-pct{color:inherit;}',
+    '@keyframes funBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}',
+    '@media (prefers-reduced-motion: reduce){.fun-emoji{animation:none;}.fun-bar span{transition:none;}}'
+  ].join('\n');
+  document.head.appendChild(style);
+}
+
+function funLoaderEscape(value) {
+  return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function funLoaderAttrs(expectedMs, seed) {
+  return ' data-fun-start="' + Date.now() + '" data-fun-expected="' + (expectedMs || 4000) + '" data-fun-seed="' + seed + '"';
+}
+
+function funLoaderHtml(message, expectedMs, size) {
+  funLoaderStyle();
+  funLoaderRun();
+  var seed = FUN_LOADER_FIRST_FIXED ? 0 : Math.floor(Math.random() * Math.ceil(FUN_LOADER_TIPS.length / 2)) * 2;   // 偶数＝ねぎらいから始める（金曜などは、その日のひとことから）
+  return '<div class="fun-loader' + (size === 'small' ? ' fun-loader-small' : '') + '" role="status"' + funLoaderAttrs(expectedMs, seed) + '>' +
+    '<span class="fun-emoji" aria-hidden="true">' + FUN_LOADER_EMOJIS[0] + '</span>' +
+    '<div class="fun-main"><div class="fun-msg">' + funLoaderEscape(message) + '<span class="fun-pct">0%</span></div>' +
+    '<div class="fun-bar"><span></span></div>' +
+    '<div class="fun-tip">' + funLoaderEscape(FUN_LOADER_TIPS[seed]) + '</div></div></div>';
+}
+
+function funInlineHtml(message, expectedMs) {
+  funLoaderStyle();
+  funLoaderRun();
+  return '<span class="fun-inline"' + funLoaderAttrs(expectedMs, 0) + '><span class="fun-emoji" aria-hidden="true">' + FUN_LOADER_EMOJIS[0] + '</span>' +
+    funLoaderEscape(message) + '<span class="fun-pct">0%</span></span>';
+}
+
+function funLoaderRun() {
+  if (funLoaderTimer) return;
+  funLoaderTimer = setInterval(funLoaderTick, 200);
+}
+
+function funLoaderTick() {
+  var list = Array.prototype.filter.call(document.querySelectorAll('[data-fun-start]'), function(el) { return el.getClientRects().length > 0; });
+  if (!list.length) { clearInterval(funLoaderTimer); funLoaderTimer = null; return; }
+  var now = Date.now();
+  Array.prototype.forEach.call(list, function(el) {
+    var elapsed = now - Number(el.getAttribute('data-fun-start'));
+    var expected = Number(el.getAttribute('data-fun-expected')) || 4000;
+    // 目安の時間で約60%、その倍で約85%。95%で止めて、終わったら画面が切り替わる
+    var pct = Math.min(95, Math.round(95 * (1 - Math.exp(-elapsed / expected))));
+    var pctEl = el.querySelector('.fun-pct');
+    if (pctEl) pctEl.textContent = ' ' + pct + '%';
+    var bar = el.querySelector('.fun-bar span');
+    if (bar) bar.style.width = pct + '%';
+    var emoji = el.querySelector('.fun-emoji');
+    var e = FUN_LOADER_EMOJIS[Math.floor(elapsed / 900) % FUN_LOADER_EMOJIS.length];
+    if (emoji && emoji.textContent !== e) emoji.textContent = e;
+    var tip = el.querySelector('.fun-tip');
+    if (tip) {
+      var index = (Number(el.getAttribute('data-fun-seed')) + Math.floor(elapsed / 4000)) % FUN_LOADER_TIPS.length;
+      var text = (index % 2 === 1 ? '💡 ' : '') + FUN_LOADER_TIPS[index];   // 奇数＝ヒント（💡）、偶数＝ねぎらい
+      if (tip.textContent !== text) tip.textContent = text;
+    }
+  });
+}
+
+  let serverData = null;
+  let currentTeam = "";
+  let currentPeriod = "last"; // 開いたときは先週分を表示する（"current"＝今週分 / "last"＝先週分）
+  let currentMemberFilter = "done"; // "done" or "yet"
+  let memberSearchText = "";
+  let memberSortMode = "name";
+  let currentView = "dashboard";
+  const adminHistoryCache = new Map();
+  let adminHistoryData = null;
+  let adminHistorySelectedPeriod = "0";
+  let adminHistoryCompareMode = "week";
+  let adminHistoryRequestKey = "";
+  let personalKpiRequestKey = "";
+  let dashboardBootStarted_ = false;
+  function startAdminDashboard_() {
+    if (dashboardBootStarted_) return;
+    dashboardBootStarted_ = true;
+    const bootTitle = document.getElementById('loadingTitle');
+    if (bootTitle) bootTitle.innerText = '画面を起動中（v2026.08.18-03）';
+    loadDashboardData_();
+  }
+  window.setTimeout(startAdminDashboard_, 100);
+  // 読み込めなかったとき：待ち時間の表示をしまい、見出し（原因）・版・再読み込みボタンを出す
+  function showLoadingDetails_(spinner) {
+    if (spinner) spinner.style.display = 'none';
+    const details = document.getElementById('loadingDetails');
+    if (details) details.hidden = false;
+  }
+  window.addEventListener('error', function(event) {
+    const title = document.getElementById('loadingTitle');
+    const message = document.getElementById('loadingErrorMsg');
+    if (!title || !message) return;
+    title.innerText = '画面初期化エラー';
+    title.style.color = 'red';
+    message.innerText = event && event.message ? event.message : '管理画面の初期化に失敗しました。';
+    showLoadingDetails_(document.getElementById('adminLoaderAnim'));
+  });
+  function loadDashboardData_() {
+    const title = document.getElementById('loadingTitle');
+    const message = document.getElementById('loadingErrorMsg');
+    const spinner = document.getElementById('adminLoaderAnim');   // 2026-11-06：くるくるの代わりに、待ち時間の表示
+    if (spinner) spinner.innerHTML = funLoaderHtml('管理画面のデータを集めています', 8000);
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    title.innerText = "データを取得中（v2026.08.18-03）";
+    title.style.color = "var(--text-main)";
+    message.innerHTML = "";
+    if (spinner) spinner.style.display = '';
+    const details = document.getElementById('loadingDetails');
+    if (details) details.hidden = true;   // 読み込み中は、待ち時間の表示だけ
+    if (typeof google === 'undefined') {
+      title.innerText = "プレビュー環境エラー";
+      message.innerText = "Google Apps ScriptのウェブアプリURLから開いてください。";
+      showLoadingDetails_(spinner);
+      return;
+    }
+    const timeoutId = setTimeout(() => {
+      title.innerText = "読み込みに時間がかかっています";
+      title.style.color = "red";
+      message.innerHTML = '最新版がデプロイされているか確認し、再試行してください。<br><button type="button" class="btn btn-outline-primary btn-sm mt-3" onclick="loadDashboardData_()">再試行</button>';
+      showLoadingDetails_(spinner);
+    }, 20000);
+    google.script.run.withSuccessHandler(payload => {
+      clearTimeout(timeoutId);
+      let data;
+      try {
+        data = typeof payload === 'string' ? JSON.parse(payload) : payload;
+      } catch (parseError) {
+        title.innerText = 'データ解析エラー';
+        title.style.color = 'red';
+        message.innerText = '管理者データを読み取れませんでした: ' + parseError.message;
+        showLoadingDetails_(spinner);
+        return;
+      }
+      if (!data || data.error) {
+        title.innerText = "データ取得エラー";
+        title.style.color = "red";
+        message.innerText = data && data.error ? data.error : "データが返されませんでした。";
+        showLoadingDetails_(spinner);
+        return;
+      }
+      serverData = data;
+      initDashboard();
+    }).withFailureHandler(err => {
+      clearTimeout(timeoutId);
+      title.innerText = "通信エラー";
+      title.style.color = "red";
+      message.innerHTML = 'サーバーとの通信に失敗しました: ' + escapeAdminHtml((err && err.message) || err || '不明なエラー') + '<br><button type="button" class="btn btn-outline-primary btn-sm mt-3" onclick="loadDashboardData_()">再試行</button>';
+      showLoadingDetails_(spinner);
+    }).getDashboardDataJson();
+  }
+  function initDashboard() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+    const loaderAnim = document.getElementById('adminLoaderAnim');
+    if (loaderAnim) loaderAnim.innerHTML = '';
+    renderTeamButtons();
+    const firstTeam = Object.keys(serverData.currentWeek)[0];
+    if(firstTeam) selectTeam(firstTeam);
+  }
+  // SMBCは「SMBC船週報」で入力（日次報告なし・SAL進捗なし・帯同とSALは週次trackingの数字）
+  function isSmbcTeam(teamKey) {
+    return String(teamKey || '').trim().toLowerCase() === 'smbc';
+  }
+  function getTeamDisplayName(teamKey) {
+    const labels = { konica: 'KONICA 新規' };
+    return labels[teamKey] || String(teamKey || '').toUpperCase();
+  }
+  function renderTeamButtons() {
+    const select = document.getElementById('globalTeamSelect');
+    if (!select) return;
+    select.innerHTML = Object.keys(serverData.currentWeek).map(teamKey =>
+      '<option value="' + escapeAdminHtml(teamKey) + '">' + escapeAdminHtml(getTeamDisplayName(teamKey)) + '</option>'
+    ).join('');
+  }
+    function selectTeam(teamKey) {
+    currentTeam = teamKey;
+    const teamSelect = document.getElementById('globalTeamSelect');
+    if (teamSelect && teamSelect.value !== teamKey) teamSelect.value = teamKey;
+    document.getElementById('currentTeamName').innerText = `${getTeamDisplayName(teamKey)} TEAM`;
+
+    updateDashboardData();
+    prepareAdminHistoryScopeOptions();
+    if (currentView === 'history') loadAdminHistory();
+    if (currentView === 'robo') loadSlideRequests(false);
+  }
+  function switchPeriod(period) {
+    currentPeriod = period;
+    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(period === 'current' ? 'btnPeriodCurrent' : 'btnPeriodLast').classList.add('active');
+    updateDashboardData();
+  }
+    // 2026-11-10：サイドバーの5画面と、中の表示（view）の対応
+  const PAGE_OF_VIEW = {
+    'dashboard': 'overview', 'channel-sal': 'overview', 'reflection': 'overview',
+    'history': 'history', 'product-summary': 'product', 'site-summary': 'site', 'sf-export': 'sf-export'
+  };
+  const PAGE_TITLES = {
+    overview: '今週の概要', history: '履歴・Q分析', product: 'プロダクト別',
+    site: 'SF拠点別', 'sf-export': 'SF活歴エクスポート'
+  };
+  const PAGE_VIEWS = { history: 'history', product: 'product-summary', site: 'site-summary', 'sf-export': 'sf-export' };
+  let lastOverviewView = 'dashboard';   // 「今週の概要」に戻ったとき、前に開いていたタブを出す
+
+  function switchPage(page) {
+    if (page !== 'overview') { switchView(PAGE_VIEWS[page], null); return; }
+    let viewId = lastOverviewView;
+    if (viewId === 'channel-sal' && isSmbcTeam(currentTeam)) viewId = 'dashboard';   // SMBCはSAL進捗なし
+    switchView(viewId, document.querySelector('#overviewTabs [data-view="' + viewId + '"]'));
+  }
+
+  function switchView(viewId, tabElement) {
+    currentView = viewId;
+    const page = PAGE_OF_VIEW[viewId] || 'overview';
+    if (page === 'overview') lastOverviewView = viewId;
+    if (page === 'overview' && !tabElement) {
+      tabElement = document.querySelector('#overviewTabs [data-view="' + viewId + '"]');
+    }
+    // サイドバー・見出し・「今週の概要」のタブ
+    document.querySelectorAll('#sideNav .side-nav-btn').forEach(function(button) {
+      button.classList.toggle('active', button.dataset.page === page);
+    });
+    document.getElementById('currentPageTitle').textContent = PAGE_TITLES[page] || '';
+    document.getElementById('overviewTabs').hidden = page !== 'overview';
+    document.querySelectorAll('.nav-tab').forEach(function(tab) {
+      tab.classList.toggle('active', tab === tabElement);
+    });
+    // 中身
+    document.querySelectorAll('.view-section').forEach(function(section) {
+      section.classList.remove('active');
+    });
+    const target = document.getElementById('view-' + viewId);
+    if (target) target.classList.add('active');
+    // 今週分／先週分は「週報確認」だけ
+    document.getElementById('globalPeriodToggle').style.display = viewId === 'dashboard' ? '' : 'none';
+    // SF活歴エクスポートは全チャネル共通なので、チャネルの切り替えは使わない
+    const teamSelect = document.getElementById('globalTeamSelect');
+    const teamNote = document.getElementById('globalTeamNote');
+    if (teamSelect) teamSelect.disabled = page === 'sf-export';
+    if (teamNote) teamNote.hidden = page !== 'sf-export';
+    const logFilters = document.getElementById('logFilters');
+    if (logFilters) logFilters.hidden = !(page === 'product' || page === 'site');
+
+    if (viewId === 'history') {
+      prepareAdminHistoryScopeOptions();
+      loadAdminHistory();
+    }
+    if (viewId === 'sf-export') loadSfActivityExportStatus();
+    if (viewId === 'robo') loadSlideRequests(false);
+  }
+  function switchMemberTab(status) {
+      currentMemberFilter = status;
+      document.querySelectorAll('.m-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(status === 'done' ? 'tabDone' : 'tabYet').classList.add('active');
+      const reminderArea = document.getElementById('manualReminderArea');
+      if (reminderArea) reminderArea.hidden = status !== 'yet';
+      renderMemberList();
+  }
+  function setTrend(elementId, currentValue, previousValue, suffix, comparable = true) {
+    const el = document.getElementById(elementId);
+    el.classList.remove('trend-up', 'trend-down');
+    if (!comparable) {
+      el.innerText = '先週比較なし';
+      return;
+    }
+    const diff = currentValue - previousValue;
+    el.innerText = `先週比 ${diff > 0 ? '+' : ''}${diff}${suffix}`;
+    if (diff > 0) el.classList.add('trend-up');
+    if (diff < 0) el.classList.add('trend-down');
+  }
+  function updateRateChart(chartId, rateId, detailId, trendId, rate, numerator, denominator, previousRate, previousDenominator, color) {
+    if (denominator === 0) {
+      document.getElementById(chartId).style.background = '#e2e8f0';
+      document.getElementById(rateId).innerText = '対象なし';
+      document.getElementById(detailId).innerText = '0件 / 0件';
+      setTrend(trendId, 0, 0, 'pt', false);
+      return;
+    }
+    const safeRate = Math.max(0, Math.min(100, Number(rate) || 0));
+    document.getElementById(chartId).style.background = `conic-gradient(${color} ${safeRate}%, #e2e8f0 0)`;
+    document.getElementById(rateId).innerText = `${safeRate}%`;
+    document.getElementById(detailId).innerText = `${numerator}件 / ${denominator}件`;
+    setTrend(trendId, safeRate, previousRate || 0, 'pt', previousDenominator > 0);
+  }
+  function channelSalCaseHtml_(item, alertDays) {
+  const team = String(item.teamKey || "").toUpperCase();
+  const title = item.title || "案件名未入力";
+  const activityDate = item.activityDate ? "帯同 " + item.activityDate : "帯同日未入力";
+  const updated = item.updatedAtText ? "更新 " + item.updatedAtText : "";
+  const days = item.daysInStatus;
+  const stale = days !== null && days !== undefined && days >= alertDays;
+  const badge = (days !== null && days !== undefined)
+    ? '<span class="sal-days-badge' + (stale ? ' stale' : '') + '">' + days + '日経過</span>'
+    : '';
+  return '<div class="channel-sal-case' + (stale ? ' is-stale' : '') + '">' +
+    '<div><div class="channel-sal-case-title">' + escapeAdminHtml(title) + '</div>' +
+    '<div class="channel-sal-case-meta">' + escapeAdminHtml(item.owner || "担当者未入力") +
+    (team ? " ／ " + escapeAdminHtml(team) : "") + " ／ " + escapeAdminHtml(activityDate) + '</div></div>' +
+    '<div class="channel-sal-case-updated">' + badge + escapeAdminHtml(updated) + '</div></div>';
+}
+
+function renderChannelSalSummary() {
+  const data = serverData && serverData.channelSal ? serverData.channelSal : {};
+  const alertDays = Number(data.alertDays) || 10;
+  const SCHEDULING = "AE商談の日程調整中";
+  const isStale = function(item) {
+    return item.daysInStatus !== null && item.daysInStatus !== undefined && item.daysInStatus >= alertDays;
+  };
+  const allItems = Array.isArray(data.items)
+    ? data.items
+    : (Array.isArray(data.schedulingItems) ? data.schedulingItems : []);
+  const teamItems = allItems.filter(function(item) {
+    return String(item.teamKey || "").toLowerCase() === String(currentTeam || "").toLowerCase();
+  });
+
+  // タブのバッジ（担当者フィルタに関係なく、チーム全体の件数）
+  const badge = document.getElementById("channelSalTabBadge");
+  if (badge) {
+    const teamStale = teamItems.filter(function(item) {
+      return item.status === SCHEDULING && isStale(item);
+    }).length;
+    badge.hidden = teamStale === 0;
+    badge.textContent = teamStale;
+  }
+
+  const filter = document.getElementById("channelSalOwnerFilter");
+  const previousValue = filter ? filter.value : "";
+  if (filter) {
+    const owners = {};
+    teamItems.forEach(function(item) {
+      const key = String(item.teamKey || "") + "\u0001" + String(item.owner || "");
+      if (!item.owner) return;
+      owners[key] = { key: key, owner: item.owner, teamKey: item.teamKey };
+    });
+    const ownerList = Object.keys(owners).map(function(key) { return owners[key]; })
+      .sort(function(a, b) { return String(a.owner).localeCompare(String(b.owner), "ja"); });
+    filter.innerHTML = '<option value="">全員を表示</option>' + ownerList.map(function(item) {
+      const team = String(item.teamKey || "").toUpperCase();
+      const label = item.owner + (team ? "（" + team + "）" : "");
+      return '<option value="' + escapeAdminHtml(item.key) + '">' + escapeAdminHtml(label) + '</option>';
+    }).join("");
+    if (ownerList.some(function(item) { return item.key === previousValue; })) {
+      filter.value = previousValue;
+    }
+  }
+  const selectedKey = filter ? filter.value : "";
+  const visibleItems = selectedKey ? allItems.filter(function(item) {
+    return String(item.teamKey || "") + "\u0001" + String(item.owner || "") === selectedKey;
+  }) : teamItems;
+
+  const counts = {
+    scheduled: visibleItems.filter(function(i) { return i.status === "AE商談の日程調整済み"; }).length,
+    scheduling: visibleItems.filter(function(i) { return i.status === SCHEDULING; }).length,
+    closed: visibleItems.filter(function(i) { return i.status === "帯同訪問にて終了"; }).length
+  };
+  // 経過日数が長い順（日数なしは最後）
+  const schedulingItems = visibleItems.filter(function(i) { return i.status === SCHEDULING; })
+    .sort(function(a, b) { return (b.daysInStatus || 0) - (a.daysInStatus || 0); });
+  const staleItems = schedulingItems.filter(isStale);
+
+  document.getElementById("channelSalScheduled").innerText = counts.scheduled;
+  document.getElementById("channelSalScheduling").innerText = counts.scheduling;
+  document.getElementById("channelSalClosed").innerText = counts.closed;
+  document.getElementById("channelSalSchedulingListCount").innerText = schedulingItems.length + "件";
+
+  const selectedOption = filter && filter.selectedIndex >= 0 ? filter.options[filter.selectedIndex] : null;
+  document.getElementById("channelSalScope").innerText = selectedKey && selectedOption
+    ? selectedOption.text + "・全期間／活動IDごとの最新状態"
+    : (String(currentTeam || "").toUpperCase() + " TEAM・集計対象者のみ／全期間の最新ステータス");
+
+  // アラート
+  const alertBox = document.getElementById("channelSalAlert");
+  if (alertBox) {
+    alertBox.hidden = staleItems.length === 0;
+    document.getElementById("channelSalAlertTitle").textContent =
+      "日程調整中のまま " + alertDays + "日以上 動きがない案件：" + staleItems.length + "件";
+    document.getElementById("channelSalAlertList").innerHTML =
+      staleItems.map(function(item) { return channelSalCaseHtml_(item, alertDays); }).join("");
+  }
+
+  const list = document.getElementById("channelSalSchedulingList");
+  if (!schedulingItems.length) {
+    list.innerHTML = '<div class="channel-sal-empty">現在、日程調整中の案件はありません。</div>';
+    return;
+  }
+  list.innerHTML = schedulingItems.map(function(item) {
+    return channelSalCaseHtml_(item, alertDays);
+  }).join("");
+}
+  // 2026-11-10：チームの帯同を「SAL進捗ステータス」で数える（AE商談への合意率・確定率のカード用）
+  //   合意＝日程調整中＋日程調整済み（確定した帯同も、合意した帯同に含める）／確定＝日程調整済み
+  function countSalStatus_(teamData) {
+    const result = { taido: 0, scheduling: 0, scheduled: 0 };
+    ((teamData && teamData.members) || []).forEach(function(member) {
+      (member.details || []).forEach(function(detail) {
+        if (detail.type !== '今週の帯同') return;
+        result.taido++;
+        if (detail.salStatus === 'AE商談の日程調整中') result.scheduling++;
+        if (detail.salStatus === 'AE商談の日程調整済み') result.scheduled++;
+      });
+    });
+    result.agreed = result.scheduling + result.scheduled;
+    result.agreedRate = result.taido > 0 ? Math.round(result.agreed / result.taido * 100) : 0;
+    result.scheduledRate = result.taido > 0 ? Math.round(result.scheduled / result.taido * 100) : 0;
+    return result;
+  }
+  function updateDashboardData() {
+    const targetData = currentPeriod === 'current' ? serverData.currentWeek[currentTeam] : serverData.lastWeek[currentTeam];
+    const comparisonData = currentPeriod === 'current' ? serverData.lastWeek[currentTeam] : serverData.previousWeek[currentTeam];
+    if(!targetData) return;
+    // Update KPIs
+    const stats = targetData.stats;
+    const previousStats = comparisonData ? comparisonData.stats : null;
+    const rate = stats.total > 0 ? Math.round((stats.submitted / stats.total) * 100) : 0;
+    const previousSubmitRate = previousStats && previousStats.total > 0 ? Math.round((previousStats.submitted / previousStats.total) * 100) : 0;
+    document.getElementById('kpiSubmit').innerText = `${rate}%`;
+    document.getElementById('kpiTaido').innerText = `${stats.taidoCount}件`;
+    setTrend('kpiSubmitTrend', rate, previousSubmitRate, 'pt', Boolean(previousStats));
+    setTrend('kpiTaidoTrend', stats.taidoCount, previousStats ? previousStats.taidoCount : 0, '件', Boolean(previousStats));
+        // 2026-11-10：AE商談への合意率（日程調整中）・確定率（日程調整済み）。分母は帯同数
+    const salNow = countSalStatus_(targetData);
+    const salPrev = comparisonData ? countSalStatus_(comparisonData) : { taido: 0, agreedRate: 0, scheduledRate: 0 };
+    updateRateChart('kpiAeAgreeChart', 'kpiAeAgreeRate', 'kpiAeAgreeDetail', 'kpiAeAgreeTrend', salNow.agreedRate, salNow.agreed, salNow.taido, salPrev.agreedRate, salPrev.taido, '#f59e0b');
+    updateRateChart('kpiAeFixedChart', 'kpiAeFixedRate', 'kpiAeFixedDetail', 'kpiAeFixedTrend', salNow.scheduledRate, salNow.scheduled, salNow.taido, salPrev.scheduledRate, salPrev.taido, '#10b981');
+    const smbcMode = isSmbcTeam(currentTeam);
+    // SMBCはSAL進捗がないので、タブごと隠す
+const salTab = document.getElementById('navTabChannelSal');
+if (salTab) salTab.style.display = smbcMode ? 'none' : '';
+if (smbcMode && currentView === 'channel-sal') {
+  switchView('dashboard', document.getElementById('navTabDashboard'));
+}
+    document.querySelector('.member-metric-guide').innerHTML = smbcMode
+      ? '<i class="fa-solid fa-circle-info"></i> 名前下：振り返り・打ち手の提出状況・SAL件数 / 帯同件数（週次tracking）'
+      : '<i class="fa-solid fa-circle-info"></i> 名前下：日別提出数・打ち手提出状況・SAL件数 / 帯同件数';
+    renderChannelSalSummary();
+    // Update Counts for tabs
+    const members = targetData.members;
+    const doneCount = members.filter(m => m.submitted).length;
+    document.getElementById('countDone').innerText = doneCount;
+    document.getElementById('countYet').innerText = stats.total - doneCount;
+    updateAdminActionBar(targetData);
+    // Render lists
+    renderMemberList();
+    // 2026-11-04 SMBCを選んでいるときは、専用ボードを出す（数字のカード・メンバー一覧は隠す）
+    renderSmbcBoard_();
+    // スライド作成依頼は専用タブを開いた時だけ取得します。
+  }
+  function loadSfActivityExportStatus() {
+    const message = document.getElementById('sfExportMessage');
+    if (message) { message.className = 'sf-export-message'; message.textContent = '出力状況を確認しています。'; }
+    google.script.run
+      .withSuccessHandler(renderSfActivityExportStatus)
+      .withFailureHandler(error => {
+        if (message) { message.className = 'sf-export-message error'; message.textContent = '出力状況を確認できませんでした：' + errorMessage(error); }
+      })
+      .getSfActivityExportStatus();
+  }
+
+function renderSfActivityExportStatus(status) {
+    status = status || {};
+    const pending = Number(status.pendingCount || 0);
+    const excluded = Number(status.excludedCount || 0);
+    const minimum = Number(status.minimum || 20);
+    const pendingEl = document.getElementById('sfExportPendingCount');
+    const excludedEl = document.getElementById('sfExportExcludedCount');
+    const periodEl = document.getElementById('sfExportPeriodText');
+    const button = document.getElementById('sfExportButton');
+    const testButton = document.getElementById('sfExportTestButton');
+    const message = document.getElementById('sfExportMessage');
+    const folder = document.getElementById('sfExportFolderLink');
+    const canTestExport = status.canTestExport !== undefined
+      ? Boolean(status.canTestExport)
+      : pending > 0 && !status.setupRequired;
+    if (pendingEl) pendingEl.textContent = pending;
+    if (excludedEl) excludedEl.textContent = excluded;
+    if (periodEl) {
+      periodEl.textContent = status.periodText ? `（対象期間：${status.periodText}）` : '';
+    }
+    if (folder && status.outputFolderUrl) folder.href = status.outputFolderUrl;
+    if (button) {
+      button.disabled = !status.canExport;
+      button.innerHTML = status.canExport
+        ? '<i class="fa-solid fa-file-export"></i> ' + pending + '件をファイル作成'
+        : '<i class="fa-solid fa-hourglass-half"></i> あと' + Math.max(0, minimum - pending) + '件';
+    }
+    if (testButton) {
+      testButton.disabled = !canTestExport;
+      testButton.innerHTML = '<i class="fa-solid fa-vial"></i> テスト出力';
+    }
+    if (!message) return;
+    message.className = 'sf-export-message' + (status.setupRequired ? ' error' : '');
+    if (status.setupRequired) {
+      message.textContent = status.message || '入力アプリ側のSF連携列がまだ作成されていません。';
+      return;
+    }
+    const reasons = Object.keys(status.reasonCounts || {}).map(key => key + ' ' + status.reasonCounts[key] + '件');
+    const reasonText = reasons.length ? ' 対象外：' + reasons.join('／') : '';
+    if (status.canExport) {
+      message.textContent = '20件以上あります。本番ファイルを作成できます。' + reasonText;
+    } else if (pending > 0) {
+      message.textContent = '本番出力まであと' + Math.max(0, minimum - pending) + '件です。テスト出力は1件から確認できます。' + reasonText;
+    } else {
+      message.textContent = '出力できる活動がありません。' + reasonText;
+    }
+  }
+
+  function exportSfActivities() {
+    const button = document.getElementById('sfExportButton');
+    const testButton = document.getElementById('sfExportTestButton');
+    const message = document.getElementById('sfExportMessage');
+    const pending = Number((document.getElementById('sfExportPendingCount') || {}).textContent || 0);
+    if (pending < 20) {
+      if (message) { message.className = 'sf-export-message error'; message.textContent = '20件未満のため本番出力できません。テスト出力で内容を確認できます。'; }
+      return;
+    }
+    if (!window.confirm('未出力の' + pending + '件をSalesforceインポート用ファイルにしますか？')) return;
+    button.disabled = true;
+    if (testButton) testButton.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 作成中...';
+    google.script.run
+      .withSuccessHandler(result => {
+        if (!result || !result.ok) {
+          renderSfActivityExportStatus(result || {});
+          return;
+        }
+        document.getElementById('sfExportPendingCount').textContent = '0';
+        document.getElementById('sfExportExcludedCount').textContent = Number(result.excludedCount || 0);
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-check"></i> 作成済み';
+        if (testButton) {
+          testButton.disabled = true;
+          testButton.innerHTML = '<i class="fa-solid fa-vial"></i> テスト出力';
+        }
+        if (message) {
+          message.className = 'sf-export-message';
+          message.innerHTML = escapeHtml(result.exportedCount + '件を出力しました。') + ' <a class="sf-export-result-link" href="' + escapeHtml(result.fileUrl) + '" target="_blank" rel="noopener noreferrer">ファイルを開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+        }
+      })
+      .withFailureHandler(error => {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-rotate"></i> 再試行';
+        if (testButton) testButton.disabled = false;
+        if (message) { message.className = 'sf-export-message error'; message.textContent = '作成できませんでした：' + errorMessage(error); }
+      })
+      .exportSfActivitiesToImportTemplate();
+  }
+
+  function exportSfActivitiesTest() {
+    const button = document.getElementById('sfExportTestButton');
+    const productionButton = document.getElementById('sfExportButton');
+    const message = document.getElementById('sfExportMessage');
+    const pending = Number((document.getElementById('sfExportPendingCount') || {}).textContent || 0);
+    if (pending < 1) {
+      if (message) { message.className = 'sf-export-message error'; message.textContent = 'テスト出力できる活動がありません。'; }
+      return;
+    }
+    if (!window.confirm('未出力の' + pending + '件でテストファイルを作成しますか？\n出力済みにはなりません。')) return;
+    button.disabled = true;
+    if (productionButton) productionButton.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> テスト作成中...';
+    google.script.run
+      .withSuccessHandler(result => {
+        if (!result || !result.ok) {
+          renderSfActivityExportStatus(result || {});
+          return;
+        }
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-vial"></i> テスト出力';
+        if (productionButton) productionButton.disabled = pending < 20;
+        if (message) {
+          message.className = 'sf-export-message';
+          message.innerHTML = escapeHtml(result.exportedCount + '件のテストファイルを作成しました。出力済みにはしていません。') + ' <a class="sf-export-result-link" href="' + escapeHtml(result.fileUrl) + '" target="_blank" rel="noopener noreferrer">ファイルを開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>';
+        }
+      })
+      .withFailureHandler(error => {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-vial"></i> テスト出力';
+        if (productionButton) productionButton.disabled = pending < 20;
+        if (message) { message.className = 'sf-export-message error'; message.textContent = 'テスト出力できませんでした：' + errorMessage(error); }
+      })
+      .exportSfActivitiesToImportTemplateForTest();
+  }
+
+  function prepareAdminHistoryScopeOptions() {
+    const select = document.getElementById('adminHistoryScope');
+    if (!select || !serverData || !serverData.currentWeek[currentTeam]) return;
+    const previousValue = select.dataset.team === currentTeam ? select.value : "";
+    select.innerHTML = "";
+    const teamOption = document.createElement('option');
+    teamOption.value = "";
+    teamOption.textContent = `${currentTeam.toUpperCase()} TEAM 全体`;
+    select.appendChild(teamOption);
+    serverData.currentWeek[currentTeam].members.forEach(member => {
+      const option = document.createElement('option');
+      option.value = member.name;
+      option.textContent = member.name;
+      select.appendChild(option);
+    });
+    select.dataset.team = currentTeam;
+    if ([...select.options].some(option => option.value === previousValue)) {
+      select.value = previousValue;
+    }
+  }
+  function changeAdminHistoryScope() {
+    adminHistorySelectedPeriod = "0";
+    adminHistoryData = null;
+    loadAdminHistory();
+  }
+  function loadAdminHistory(forceRefresh = false) {
+    if (!currentTeam || currentView !== 'history') return;
+    const scopeSelect = document.getElementById('adminHistoryScope');
+    const memberName = scopeSelect ? scopeSelect.value : "";
+    const cacheKey = `${currentTeam}|${memberName || '__team__'}`;
+    if (!forceRefresh && adminHistoryCache.has(cacheKey)) {
+      adminHistoryData = adminHistoryCache.get(cacheKey);
+      renderAdminHistoryDashboard();
+      return;
+    }
+    const requestKey = `${cacheKey}|${Date.now()}`;
+    adminHistoryRequestKey = requestKey;
+    document.getElementById('adminHistoryLoading').style.display = 'block';
+    document.getElementById('adminHistoryLoading').innerHTML =
+      '<div style="max-width:520px;margin:0 auto;">' + funLoaderHtml('履歴を読み込んでいます', 5000) + '</div>';
+    document.getElementById('adminHistoryContent').classList.remove('show');
+    google.script.run
+      .withSuccessHandler(data => {
+        if (adminHistoryRequestKey !== requestKey) return;
+        if (!data || data.error) {
+          showAdminHistoryLoadError(data && data.error ? data.error : '履歴を取得できませんでした。');
+          return;
+        }
+        adminHistoryCache.set(cacheKey, data);
+        adminHistoryData = data;
+        renderAdminHistoryDashboard();
+      })
+      .withFailureHandler(error => {
+        if (adminHistoryRequestKey !== requestKey) return;
+        showAdminHistoryLoadError(
+          error && error.message ? error.message : '履歴の読み込みに失敗しました。'
+        );
+      })
+      .getAdminReportHistory(currentTeam, memberName, Boolean(forceRefresh));
+  }
+  function showAdminHistoryLoadError(message) {
+    const loading = document.getElementById('adminHistoryLoading');
+    loading.style.display = 'block';
+    loading.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>${escapeAdminHtml(message)}`;
+    document.getElementById('adminHistoryContent').classList.remove('show');
+  }
+  function renderAdminHistoryDashboard() {
+    if (!adminHistoryData) return;
+    document.getElementById('adminHistoryLoading').style.display = 'none';
+    document.getElementById('adminHistoryContent').classList.add('show');
+    document.getElementById('adminHistoryQuarter').innerHTML =
+      `<i class="fa-solid fa-chart-column"></i>${escapeAdminHtml(adminHistoryData.period.quarterLabel)}`;
+    const summary = adminHistoryData.summary;
+    const comparison = adminHistoryData.comparison;
+    document.getElementById('adminHistoryTaido').textContent = `${summary.taido}件`;
+    document.getElementById('adminHistorySal').textContent = `${summary.sal}件`;
+    document.getElementById('adminHistoryStudy').textContent = `${summary.study}件`;
+    document.getElementById('adminHistoryMtg').textContent = `${summary.mtg}件`;
+    document.getElementById('adminHistorySalRate').textContent = `${summary.salRate}%`;
+    setAdminHistoryDelta('adminHistoryTaidoWeek', comparison.currentWeek.taido, comparison.previousWeek.taido, '件');
+    setAdminHistoryDelta('adminHistoryTaidoMonth', comparison.currentMonth.taido, comparison.previousMonth.taido, '件');
+    setAdminHistoryDelta('adminHistorySalWeek', comparison.currentWeek.sal, comparison.previousWeek.sal, '件');
+    setAdminHistoryDelta('adminHistorySalMonth', comparison.currentMonth.sal, comparison.previousMonth.sal, '件');
+    setAdminHistoryDelta('adminHistoryStudyWeek', comparison.currentWeek.study, comparison.previousWeek.study, '件');
+    setAdminHistoryDelta('adminHistoryStudyMonth', comparison.currentMonth.study, comparison.previousMonth.study, '件');
+    setAdminHistoryDelta('adminHistoryMtgWeek', comparison.currentWeek.mtg, comparison.previousWeek.mtg, '件');
+    setAdminHistoryDelta('adminHistoryMtgMonth', comparison.currentMonth.mtg, comparison.previousMonth.mtg, '件');
+    setAdminHistoryDelta('adminHistoryRateWeek', comparison.currentWeek.salRate, comparison.previousWeek.salRate, 'pt');
+    setAdminHistoryDelta('adminHistoryRateMonth', comparison.currentMonth.salRate, comparison.previousMonth.salRate, 'pt');
+    setAdminHistoryWeekLabel('adminHistoryWeek0', adminHistoryData.period.currentWeekKey);
+    setAdminHistoryWeekLabel('adminHistoryWeek1', adminHistoryData.period.previousWeekKey);
+    setAdminHistoryWeekLabel('adminHistoryWeek2', adminHistoryData.period.previousTwoWeeksKey);
+    populateAdminHistoryMonths();
+    populateAdminHistoryComparison();
+    const notice = document.getElementById('adminHistoryNotice');
+    if (adminHistoryData.legacyNotice) {
+      notice.style.display = 'block';
+      notice.textContent = adminHistoryData.legacyNotice;
+    } else {
+      notice.style.display = 'none';
+      notice.textContent = '';
+    }
+    selectAdminHistoryPeriod(adminHistorySelectedPeriod);
+  }
+  function setAdminHistoryDelta(elementId, currentValue, previousValue, suffix) {
+    const element = document.getElementById(elementId);
+    const diff = Number(currentValue || 0) - Number(previousValue || 0);
+    element.textContent = `${diff > 0 ? '+' : ''}${diff}${suffix}`;
+    element.className = 'admin-history-delta';
+    if (diff > 0) element.classList.add('up');
+    if (diff < 0) element.classList.add('down');
+  }
+  function setAdminHistoryWeekLabel(elementId, weekKey) {
+    const date = new Date(`${weekKey}T00:00:00`);
+    const label = Number.isNaN(date.getTime())
+      ? weekKey
+      : `${date.getMonth() + 1}/${date.getDate()}〜`;
+    document.getElementById(elementId).textContent = label;
+  }
+  function populateAdminHistoryMonths() {
+    const select = document.getElementById('adminHistoryMonth');
+    const previousValue = select.value;
+    select.innerHTML = "";
+    adminHistoryData.period.months.forEach(month => {
+      const option = document.createElement('option');
+      option.value = month.key;
+      option.textContent = month.label;
+      select.appendChild(option);
+    });
+    if ([...select.options].some(option => option.value === previousValue)) {
+      select.value = previousValue;
+    } else if (adminHistoryData.period.currentMonthKey) {
+      select.value = adminHistoryData.period.currentMonthKey;
+    }
+  }
+  function setAdminHistoryCompareMode(mode) {
+    adminHistoryCompareMode = mode === 'month' ? 'month' : 'week';
+    document.getElementById('adminCompareWeekBtn').classList.toggle('active', adminHistoryCompareMode === 'week');
+    document.getElementById('adminCompareMonthBtn').classList.toggle('active', adminHistoryCompareMode === 'month');
+    populateAdminHistoryComparison();
+  }
+  function populateAdminHistoryComparison() {
+    if (!adminHistoryData) return;
+    const options = adminHistoryCompareMode === 'week'
+      ? adminHistoryData.period.weeks
+      : adminHistoryData.period.compareMonths;
+    const selectA = document.getElementById('adminHistoryCompareA');
+    const selectB = document.getElementById('adminHistoryCompareB');
+    const oldA = selectA.value;
+    const oldB = selectB.value;
+    [selectA, selectB].forEach(select => {
+      select.innerHTML = "";
+      options.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.key;
+        option.textContent = item.label;
+        select.appendChild(option);
+      });
+    });
+    const defaultA = adminHistoryCompareMode === 'week'
+      ? adminHistoryData.period.currentWeekKey
+      : adminHistoryData.period.currentMonthKey;
+    const defaultB = adminHistoryCompareMode === 'week'
+      ? adminHistoryData.period.previousWeekKey
+      : adminHistoryData.period.previousMonthKey;
+    selectA.value = [...selectA.options].some(option => option.value === oldA) ? oldA : defaultA;
+    selectB.value = [...selectB.options].some(option => option.value === oldB) ? oldB : defaultB;
+    renderAdminHistoryComparison();
+  }
+  function renderAdminHistoryComparison() {
+    if (!adminHistoryData) return;
+    const keyA = document.getElementById('adminHistoryCompareA').value;
+    const keyB = document.getElementById('adminHistoryCompareB').value;
+    const reportsA = adminHistoryData.reports.filter(report =>
+      adminHistoryCompareMode === 'week' ? report.weekKey === keyA : report.monthKey === keyA
+    );
+    const reportsB = adminHistoryData.reports.filter(report =>
+      adminHistoryCompareMode === 'week' ? report.weekKey === keyB : report.monthKey === keyB
+    );
+    const summaryA = summarizeAdminHistoryReports(reportsA);
+    const summaryB = summarizeAdminHistoryReports(reportsB);
+    const metrics = [
+      { label: '帯同', a: summaryA.taido, b: summaryB.taido, suffix: '件' },
+      { label: 'SAL化', a: summaryA.sal, b: summaryB.sal, suffix: '件' },
+      { label: '勉強会', a: summaryA.study, b: summaryB.study, suffix: '件' },
+      { label: '打合せ', a: summaryA.mtg, b: summaryB.mtg, suffix: '件' },
+      { label: 'SAL化率', a: summaryA.salRate, b: summaryB.salRate, suffix: '%' }
+    ];
+    document.getElementById('adminHistoryCompareResults').innerHTML = metrics.map(metric => {
+      const diff = metric.a - metric.b;
+      return `<div class="admin-history-compare-result">${metric.label}<strong>${metric.a}${metric.suffix} / ${metric.b}${metric.suffix}（${diff > 0 ? '+' : ''}${diff}${metric.suffix === '%' ? 'pt' : metric.suffix}）</strong></div>`;
+    }).join('');
+  }
+  function summarizeAdminHistoryReports(reports) {
+    const summary = reports.reduce((result, report) => {
+      result.taido += Number(report.counts.taido || 0);
+      result.sal += Number(report.counts.sal || 0);
+      result.study += Number(report.counts.study || 0);
+      result.mtg += Number(report.counts.mtg || 0);
+      result.future += Number(report.counts.future || 0);
+      return result;
+    }, { taido: 0, sal: 0, study: 0, mtg: 0, future: 0 });
+    summary.salRate = summary.taido > 0
+      ? Math.round(summary.sal / summary.taido * 100)
+      : 0;
+    return summary;
+  }
+  function selectAdminHistoryPeriod(period) {
+    adminHistorySelectedPeriod = period;
+    document.querySelectorAll('.admin-history-period-btn').forEach(button => {
+      button.classList.toggle('active', button.dataset.adminHistoryPeriod === period);
+    });
+    document.getElementById('adminHistoryMonthPicker').classList.toggle('show', period === 'past');
+    renderAdminHistoryReports();
+  }
+  function renderAdminHistoryReports() {
+    if (!adminHistoryData) return;
+    let reports = [];
+    if (adminHistorySelectedPeriod === '0') {
+      reports = adminHistoryData.reports.filter(report =>
+        report.weekKey === adminHistoryData.period.currentWeekKey
+      );
+    } else if (adminHistorySelectedPeriod === '-1') {
+      reports = adminHistoryData.reports.filter(report =>
+        report.weekKey === adminHistoryData.period.previousWeekKey
+      );
+    } else if (adminHistorySelectedPeriod === '-2') {
+      reports = adminHistoryData.reports.filter(report =>
+        report.weekKey === adminHistoryData.period.previousTwoWeeksKey
+      );
+    } else {
+      const monthKey = document.getElementById('adminHistoryMonth').value;
+      reports = adminHistoryData.reports.filter(report => report.monthKey === monthKey);
+    }
+    const list = document.getElementById('adminHistoryReportList');
+    if (reports.length === 0) {
+      list.innerHTML = '<div class="admin-history-empty"><i class="fa-regular fa-folder-open me-2"></i>この期間の提出済み週報はありません。</div>';
+      return;
+    }
+    list.innerHTML = reports.map(renderAdminHistoryReportCard).join('');
+  }
+  function renderAdminHistoryReportCard(report) {
+    // 振り返り・打ち手を先頭に、そのあと活動を日付順に
+    const orderedItems = report.items.slice().sort((a, b) =>
+      (a.type === '来週の打ち手' ? 0 : 1) - (b.type === '来週の打ち手' ? 0 : 1)
+    );
+    const itemHtml = orderedItems.length > 0
+      ? orderedItems.map(renderAdminHistoryItem).join('')
+      : '<div class="admin-history-entry">活動明細はありません。</div>';
+    const issuesHtml = report.issues
+      ? `<div class="admin-history-entry"><div class="admin-history-entry-title"><i class="fa-regular fa-comment-dots text-secondary me-1"></i>JMへの共有・相談事項</div><div class="admin-history-entry-row">${escapeAdminHtml(report.issues)}</div></div>`
+      : '';
+    return `
+      <details class="admin-history-report">
+        <summary>
+          <div>
+            <div class="admin-history-report-name">${escapeAdminHtml(report.name)}</div>
+            <div class="admin-history-report-date">${escapeAdminHtml(report.weekLabel)}・${escapeAdminHtml(report.submittedAtText)}提出</div>
+          </div>
+          <div class="admin-history-report-counts">
+            <span class="admin-history-chip">帯同 ${report.counts.taido}</span>
+            <span class="admin-history-chip">SAL ${report.counts.sal}</span>
+            <span class="admin-history-chip">勉強会 ${report.counts.study}</span>
+            <span class="admin-history-chip">打合せ ${report.counts.mtg}</span>
+            <span class="admin-history-chip">来週 ${report.counts.future}</span>
+          </div>
+          <i class="fa-solid fa-chevron-down text-muted"></i>
+        </summary>
+        <div class="admin-history-report-body">${itemHtml}${issuesHtml}</div>
+      </details>`;
+  }
+  function renderAdminHistoryItem(item) {
+    return renderAdminActivityCard_({
+      type: item.type,
+      title: item.scheduleName,
+      salFlag: item.salFlag,
+      fields: item.fields
+    });
+  }
+  function escapeAdminHtml(value) {
+    let text = String(value == null ? '' : value);
+    text = text.split('&').join('&amp;');
+    text = text.split('<').join('&lt;');
+    text = text.split('>').join('&gt;');
+    text = text.split('"').join('&quot;');
+    text = text.split("'").join('&#039;');
+    return text;
+  }
+  function isHttpUrl_(value) {
+    var text = String(value == null ? "" : value).toLowerCase();
+    return text.indexOf("http:") === 0 || text.indexOf("https:") === 0;
+  }
+  function loadPersonalKpiMonthComparison(memberName, displayedPeriod) {
+    const teamKey = currentTeam;
+    const cacheKey = `${teamKey}|${memberName}`;
+    const requestKey = `${cacheKey}|${displayedPeriod}`;
+    personalKpiRequestKey = requestKey;
+    if (adminHistoryCache.has(cacheKey)) {
+      updatePersonalKpiMonthComparison(
+        adminHistoryCache.get(cacheKey),
+        requestKey,
+        displayedPeriod
+      );
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(data => {
+        if (personalKpiRequestKey !== requestKey) return;
+        if (!data || data.error) {
+          setPersonalMonthComparisonUnavailable();
+          return;
+        }
+        adminHistoryCache.set(cacheKey, data);
+        updatePersonalKpiMonthComparison(data, requestKey, displayedPeriod);
+      })
+      .withFailureHandler(() => {
+        if (personalKpiRequestKey !== requestKey) return;
+        setPersonalMonthComparisonUnavailable();
+      })
+      .getAdminReportHistory(teamKey, memberName, false);
+  }
+  function updatePersonalKpiMonthComparison(data, requestKey, displayedPeriod) {
+    if (personalKpiRequestKey !== requestKey || !data || !data.period) return;
+    const selectedWeekKey = displayedPeriod === 'current'
+      ? data.period.currentWeekKey
+      : data.period.previousWeekKey;
+    const selectedMonthKey = String(selectedWeekKey || '').slice(0, 7);
+    const previousMonthKey = getPreviousMonthKey(selectedMonthKey);
+    const availableCompareMonths = (data.period.compareMonths || [])
+      .map(item => item.key);
+    const comparable = availableCompareMonths.includes(previousMonthKey);
+    const currentSummary = summarizeAdminHistoryReports(
+      data.reports.filter(report => report.monthKey === selectedMonthKey)
+    );
+    const previousSummary = summarizeAdminHistoryReports(
+      data.reports.filter(report => report.monthKey === previousMonthKey)
+    );
+    setPersonalMonthDelta(
+      'personalTaidoMonthDelta',
+      currentSummary.taido,
+      previousSummary.taido,
+      '件',
+      comparable
+    );
+    setPersonalMonthDelta(
+      'personalSalMonthDelta',
+      currentSummary.sal,
+      previousSummary.sal,
+      '件',
+      comparable
+    );
+    setPersonalMonthDelta(
+      'personalMtgMonthDelta',
+      currentSummary.mtg,
+      previousSummary.mtg,
+      '件',
+      comparable
+    );
+    setPersonalMonthDelta(
+      'personalRateMonthDelta',
+      currentSummary.salRate,
+      previousSummary.salRate,
+      'pt',
+      comparable && currentSummary.taido > 0 && previousSummary.taido > 0
+    );
+  }
+  function getPreviousMonthKey(monthKey) {
+    const parts = String(monthKey || '').split('-');
+    if (parts.length !== 2) return "";
+    const date = new Date(Number(parts[0]), Number(parts[1]) - 2, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function setPersonalMonthDelta(
+    elementId,
+    currentValue,
+    previousValue,
+    suffix,
+    comparable
+  ) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    element.className = 'personal-kpi-delta';
+    if (!comparable) {
+      element.textContent = '比較なし';
+      return;
+    }
+    const diff = Number(currentValue || 0) - Number(previousValue || 0);
+    element.textContent = `${diff > 0 ? '+' : ''}${diff}${suffix}`;
+    if (diff > 0) element.classList.add('up');
+    if (diff < 0) element.classList.add('down');
+  }
+  function setPersonalMonthComparisonUnavailable() {
+    [
+      'personalTaidoMonthDelta',
+      'personalSalMonthDelta',
+      'personalMtgMonthDelta',
+      'personalRateMonthDelta'
+    ].forEach(elementId => {
+      const element = document.getElementById(elementId);
+      if (element) {
+        element.className = 'personal-kpi-delta';
+        element.textContent = '比較なし';
+      }
+    });
+  }
+  function getComparisonMember(name) {
+    const comparisonTeam = currentPeriod === 'current' ? serverData.lastWeek[currentTeam] : serverData.previousWeek[currentTeam];
+    return comparisonTeam ? comparisonTeam.members.find(member => member.name === name) : null;
+  }
+  function memberSubmissionSummary(member) {
+    const status = member && member.submissionStatus ? member.submissionStatus : {};
+    if (status.legacyCompletionMode) {
+      return status.weeklyComplete ? '旧週報で提出済み' : '未提出';
+    }
+    if (status.dailyNotRequired) {
+      return `振り返り・打ち手 ${status.actionSubmitted ? '済' : '未'}`;
+    }
+    const dailyCount = Number(status.dailySubmittedCount || 0);
+    const dailyTotal = Number(status.dailyTotal || 5);
+    const actionLabel = status.actionSubmitted ? '済' : '未';
+    return `日別 ${dailyCount}/${dailyTotal}｜打ち手 ${actionLabel}`;
+  }
+  function memberSalSummary(member) {
+    const metrics = member && member.metrics
+      ? member.metrics
+      : { salCount: 0, taidoCount: 0, salRate: 0 };
+    if (metrics.taidoCount === 0) return `SAL ${metrics.salCount}件 / 帯同 0件（対象なし｜先週比較なし）`;
+    const previousMember = getComparisonMember(member.name);
+    const previousMetrics = previousMember && previousMember.metrics ? previousMember.metrics : null;
+    const trend = previousMetrics && previousMetrics.taidoCount > 0
+      ? `先週比 ${(metrics.salRate - previousMetrics.salRate) > 0 ? '+' : ''}${metrics.salRate - previousMetrics.salRate}pt`
+      : '先週比較なし';
+    return `SAL ${metrics.salCount}件 / 帯同 ${metrics.taidoCount}件（${metrics.salRate}%｜${trend}）`;
+  }
+  function renderMemberList() {
+  const targetData = currentPeriod === 'current'
+    ? serverData.currentWeek[currentTeam]
+    : serverData.lastWeek[currentTeam];
+  const container = document.getElementById('memberListContainer');
+  container.innerHTML = "";
+  const isDoneFilter = currentMemberFilter === 'done';
+  const normalizedSearch = String(memberSearchText || '').trim().toLowerCase();
+  const filteredMembers = targetData.members
+    .filter(m => m.submitted === isDoneFilter)
+    .filter(m => !normalizedSearch || String(m.name || '').toLowerCase().includes(normalizedSearch))
+    .sort((a, b) => {
+      if (memberSortMode === 'taido') {
+        return Number(b.metrics && b.metrics.taidoCount || 0) -
+          Number(a.metrics && a.metrics.taidoCount || 0);
+      }
+      if (memberSortMode === 'sal') {
+        return Number(b.metrics && b.metrics.salCount || 0) -
+          Number(a.metrics && a.metrics.salCount || 0);
+      }
+      if (memberSortMode === 'submittedAt') {
+        return String(b.summary && b.summary.timestamp || '')
+          .localeCompare(String(a.summary && a.summary.timestamp || ''), 'ja');
+      }
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
+    });
+  if (filteredMembers.length === 0) {
+    container.innerHTML =
+      '<div class="member-empty">該当するメンバーはいません</div>';
+    document.getElementById('detailPane').innerHTML =
+      '<div class="detail-empty"><i class="fa-regular fa-hand-pointer"></i><h5>メンバーを選択してください</h5></div>';
+    return;
+  }
+  filteredMembers.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'member-item';
+    const progress = memberSubmissionSummary(m);
+    const summary = memberSalSummary(m);
+    const statusLabel = m.submitted ? '提出済' : '未提出';
+    item.innerHTML =
+      '<div class="member-name"><div class="member-name-row"><span>' +
+      escapeAdminHtml(m.name) +
+      '</span><span class="member-status ' + (m.submitted ? 'done' : 'yet') + '">' +
+      statusLabel +
+      '</span></div><div class="member-summary" style="color:' + (m.submitted ? '#059669' : '#dc2626') + ';">' +
+      escapeAdminHtml(progress) +
+      '</div><div class="member-summary" title="SAL化件数 / 帯同件数（SAL化率・先週比）">' +
+      summary +
+      '</div></div><i class="fa-solid fa-chevron-right text-muted member-chevron"></i>';
+    item.onclick = () => {
+      document.querySelectorAll('.member-item').forEach(el => el.classList.remove('active'));
+      item.classList.add('active');
+      showDetailPane(m);
+    };
+    container.appendChild(item);
+  });
+  if (container.firstChild) container.firstChild.click();
+}
+  function renderPersonalKpiGrid(member) {
+    const currentMetrics = member.metrics || {
+      taidoCount: 0,
+      salCount: 0,
+      meetingCount: 0,
+      salRate: 0
+    };
+    const previousMember = getComparisonMember(member.name);
+    const previousMetrics = previousMember && previousMember.submitted
+      ? previousMember.metrics
+      : null;
+    const countComparable = Boolean(previousMetrics);
+    const rateComparable = Boolean(
+      previousMetrics &&
+      currentMetrics.taidoCount > 0 &&
+      previousMetrics.taidoCount > 0
+    );
+    const periodLabel = currentPeriod === 'current' ? '今週' : '先週';
+    return `
+      <div class="personal-kpi-grid">
+        ${renderPersonalKpiCard(
+          'metric-taido',
+          '<i class="fa-solid fa-person-walking"></i>帯同',
+          `${currentMetrics.taidoCount || 0}件`,
+          periodLabel,
+          formatPersonalKpiDelta(
+            currentMetrics.taidoCount,
+            previousMetrics ? previousMetrics.taidoCount : 0,
+            '件',
+            countComparable
+          ),
+          'personalTaidoMonthDelta'
+        )}
+        ${renderPersonalKpiCard(
+          'metric-sal',
+          '<i class="fa-solid fa-rocket"></i>SAL化',
+          `${currentMetrics.salCount || 0}件`,
+          periodLabel,
+          formatPersonalKpiDelta(
+            currentMetrics.salCount,
+            previousMetrics ? previousMetrics.salCount : 0,
+            '件',
+            countComparable
+          ),
+          'personalSalMonthDelta'
+        )}
+        ${renderPersonalKpiCard(
+          'metric-mtg',
+          '<i class="fa-regular fa-comments"></i>勉強会・打合せ',
+          `${currentMetrics.meetingCount || 0}件`,
+          periodLabel,
+          formatPersonalKpiDelta(
+            currentMetrics.meetingCount,
+            previousMetrics ? previousMetrics.meetingCount : 0,
+            '件',
+            countComparable
+          ),
+          'personalMtgMonthDelta'
+        )}
+        ${renderPersonalKpiCard(
+          'metric-rate',
+          '<i class="fa-solid fa-chart-pie"></i>SAL化率',
+          `${currentMetrics.salRate || 0}%`,
+          periodLabel,
+          formatPersonalKpiDelta(
+            currentMetrics.salRate,
+            previousMetrics ? previousMetrics.salRate : 0,
+            'pt',
+            rateComparable
+          ),
+          'personalRateMonthDelta'
+        )}
+      </div>`;
+  }
+  function renderPersonalKpiCard(
+    metricClass,
+    labelHtml,
+    value,
+    periodLabel,
+    weekDeltaHtml,
+    monthElementId
+  ) {
+    return `
+      <div class="personal-kpi-card ${metricClass}">
+        <span class="personal-kpi-label">${labelHtml}</span>
+        <span class="personal-kpi-value">${value}<small>${periodLabel}</small></span>
+        <div class="personal-kpi-compare">
+          <div class="personal-kpi-compare-row"><span>前週比</span>${weekDeltaHtml}</div>
+          <div class="personal-kpi-compare-row"><span>前月比</span><span class="personal-kpi-delta" id="${monthElementId}">比較なし</span></div>
+        </div>
+      </div>`;
+  }
+  function formatPersonalKpiDelta(currentValue, previousValue, suffix, comparable = true) {
+    if (!comparable) {
+      return '<span class="personal-kpi-delta">比較なし</span>';
+    }
+    const diff = Number(currentValue || 0) - Number(previousValue || 0);
+    const stateClass = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
+    return `<span class="personal-kpi-delta ${stateClass}">${diff > 0 ? '+' : ''}${diff}${suffix}</span>`;
+  }
+  function renderPersonalChannelSal(memberName) {
+    const data = serverData && serverData.channelSal ? serverData.channelSal : {};
+    const allItems = Array.isArray(data.items) ? data.items : [];
+    const memberItems = allItems.filter(function(item) {
+      return String(item.owner || "") === String(memberName || "") &&
+        (!item.teamKey || String(item.teamKey).toLowerCase() === String(currentTeam || "").toLowerCase());
+    });
+    const scheduled = memberItems.filter(function(item) {
+      return item.status === "AE商談の日程調整済み";
+    }).length;
+    const schedulingItems = memberItems.filter(function(item) {
+      return item.status === "AE商談の日程調整中";
+    });
+    const closed = memberItems.filter(function(item) {
+      return item.status === "帯同訪問にて終了";
+    }).length;
+    const casesHtml = schedulingItems.length
+      ? schedulingItems.map(function(item) {
+          const activityDate = item.activityDate ? "帯同 " + item.activityDate : "帯同日未入力";
+          const updated = item.updatedAtText ? "更新 " + item.updatedAtText : "";
+          return '<div class="personal-channel-case">' +
+            '<div class="personal-channel-case-name">' + escapeAdminHtml(item.title || "案件名未入力") + '</div>' +
+            '<div class="personal-channel-case-meta">' + escapeAdminHtml(activityDate) +
+            (updated ? " ／ " + escapeAdminHtml(updated) : "") + '</div></div>';
+        }).join("")
+      : '<div class="channel-sal-empty">現在、日程調整中の案件はありません。</div>';
+    return `
+      <section class="personal-channel-sal">
+        <div class="personal-channel-head">
+          <span><i class="fa-solid fa-arrow-trend-up text-primary me-1"></i> 個人のチャネルSAL進捗</span>
+          <small>全期間／活動IDごとの最新状態</small>
+        </div>
+        <div class="personal-channel-kpis">
+          <div class="personal-channel-kpi scheduled"><span>AE商談の日程調整済み</span><strong>${scheduled}件</strong></div>
+          <div class="personal-channel-kpi scheduling"><span>AE商談の日程調整中</span><strong>${schedulingItems.length}件</strong></div>
+          <div class="personal-channel-kpi closed"><span>帯同訪問にて終了</span><strong>${closed}件</strong></div>
+        </div>
+        <div class="personal-channel-cases">
+          <div class="personal-channel-cases-title">AE商談の日程調整中 案件一覧（${schedulingItems.length}件）</div>
+          ${casesHtml}
+        </div>
+      </section>`;
+  }
+  // ===== 入力項目の表示（週報確認・履歴で共通）=====
+  // サーバーは全項目を {見出し名: 値} で渡す（fields）。種類ごとの並び順だけここで決め、知らない項目は「その他の項目」に出す。
+  const ADMIN_FIELD_LAYOUT = {
+    '今週の帯同': ['顧客名', 'SF拠点名', '提案プロダクト', '提案プロダクト（その他）', 'きっかけ種別', 'きっかけ活動名', 'きっかけ日', 'SAL化', 'SAL進捗ステータス', 'SAL進捗更新日時', 'SAL進捗更新者メール', 'SAL不成立理由', 'SAL不成立理由詳細', '利用ツール'],
+    '今週の勉強会': ['SF拠点名', '管理職の参加', '参加者', '勉強会プロダクト', '勉強会プロダクト（その他）', '帯同訪問の提案', '帯同の合意', '勉強会内容', '勉強会資料URL', '利用ツール'],
+    '今週の打合せ': ['SF拠点名', '管理職の参加', '帯同訪問の提案', '帯同の合意', '打合せ内容', '利用ツール'],
+    '来週の打ち手': ['振り返り対象の打ち手', '前週の打ち手実施状況', '未実施理由', '今週の振り返り', '来週の打ち手', '月末の振り返り対象月', '月末の振り返り', '創出帯同数', '創出SAL数'],
+    '来週のパートナーへのアプローチ計画': ['提案予定施策', '提案内容詳細', '帯同打診予定エリア'],
+    '来週の打診予定': ['提案予定施策', '提案内容詳細', '帯同打診予定エリア']
+  };
+  const ADMIN_FIELD_LABELS = {
+    '振り返り対象の打ち手': '前週の打ち手', '前週の打ち手実施状況': '前週の打ち手の実施状況',
+    'SAL化': '帯同時にSAL化', 'SAL進捗更新者メール': 'SAL進捗の更新者',
+    '創出帯同数': '帯同数（週次tracking）', '創出SAL数': 'SAL数（週次tracking）'
+  };
+  const ADMIN_LONG_FIELDS = {
+    '打合せ内容': '', '勉強会内容': '', '提案内容詳細': '', 'SAL不成立理由詳細': '', '未実施理由': '',
+    '振り返り対象の打ち手': 'tone-prev', '今週の振り返り': 'tone-review', '来週の打ち手': 'tone-action', '月末の振り返り': 'tone-month'
+  };
+  // カードの見出しに出す項目（本文には出さない）
+  const ADMIN_HEAD_FIELDS = ['予定名', '予定日', '予定開始日時', '予定終了日時', 'JMへの共有・相談事項'];
+  const ADMIN_TYPE_STYLE = {
+    '今週の帯同': { cls: 't-taido', label: '帯同' },
+    '今週の勉強会': { cls: 't-study', label: '勉強会' },
+    '今週の打合せ': { cls: 't-mtg', label: '打合せ' },
+    '来週の打ち手': { cls: 't-action', label: '振り返り・打ち手' },
+    '来週のパートナーへのアプローチ計画': { cls: 't-future', label: '来週のアプローチ計画' },
+    '来週の打診予定': { cls: 't-future', label: '来週の打診予定' }
+  };
+  // 2026-11-06：週報アプリ・SMBC船週報は「今週の振り返り」と「来週の打ち手」を1つにまとめた（「来週の打ち手」の列に入る。「今週の振り返り」の列は空）。
+  // 「今週の振り返り」が空で「来週の打ち手」が入っている行は、見出しを「今週の振り返り＆来週の打ち手」にする（以前の週は今までどおり2つ）
+  const ADMIN_COMBINED_ACTION_LABEL = '今週の振り返り＆来週の打ち手';
+  function isCombinedActionText_(weeklyReview, nextAction) {
+    return !String(weeklyReview || '').trim() && Boolean(String(nextAction || '').trim());
+  }
+  // 前週の打ち手：保存されているのは前週のGeminiの出力まるごとなので、【来週の打ち手】の「✅」の行だけを取り出す
+  // （週報アプリ・SMBC船週報の committedActionsOf と同じ取り出し方）
+  function adminCommittedActionsOf_(text) {
+    return adminExtractCommittedActions_(text) || String(text || '').trim();   // 読み取れないときは、元の文章をそのまま見せる
+  }
+  function adminExtractCommittedActions_(text) {
+    // 2026-11-06：前週の「来週の打ち手」（スプシのV列）から、「今週コミットしていた打ち手」を取り出す。
+    //   新（11/2の週から）：V列に「今週の振り返り＆来週の打ち手」の出力がまるごと入る
+    //     → 「来週の打ち手」の見出しをキーにして、その下だけを使う（次の見出し・締めの文「この内容で腹落ちしたら…」の手前まで）
+    //       見出しの書き方はGemini次第なので、【来週の打ち手】／### 来週の打ち手／**来週の打ち手**／来週の打ち手： のどれでも見つける
+    //   旧（11/1の週まで）：見出しがない＝V列には打ち手だけ → V列をまるごと使う
+    //   「今週の振り返り」「停滞SAL案件の状況」の見出しはあるのに「来週の打ち手」がない（途中までしか貼っていない）ときは空を返す
+    //   （振り返りを打ち手として渡さない。呼び出し側が「本人に確認」と書く）
+    const source = String(text || '').replace(/\r/g, '').trim();
+    if (!source) return '';
+    const lines = source.split('\n').map(line => line.trim());
+    // 見出しの飾り（# * ** - ・ ◆ 【】 ：）を外した文字
+    const plainOf = line => line.replace(/\*\*/g, '').replace(/^[\s#>\-\*・•●◆■▼]+/, '').replace(/^【/, '').replace(/】/, '').replace(/[：:]\s*$/, '').trim();
+    const isShortHeading = line => line.indexOf('→') < 0 && line.indexOf('✅') < 0 && plainOf(line).length <= 24;
+    const isKey = line => isShortHeading(line) && plainOf(line).indexOf('来週の打ち手') === 0;
+    const isReviewHeading = line => isShortHeading(line) && /^(今週の振り返り|停滞SAL案件の状況)/i.test(plainOf(line));
+    const isClosing = line => line.indexOf('この内容で腹落ちしたら') >= 0;
+    const asCheck = line => {
+      const body = line.replace(/\*\*/g, '').replace(/^[\s\-\*・•●]+/, '').trim();
+      return body.indexOf('✅') === 0 ? body : '✅ ' + body;
+    };
+    let start = -1;
+    lines.forEach((line, i) => { if (isKey(line)) start = i; });
+    if (start >= 0) {
+      const section = [];
+      for (let i = start + 1; i < lines.length; i++) {
+        if (isClosing(lines[i]) || lines[i].indexOf('【') === 0 || isReviewHeading(lines[i]) || /^#/.test(lines[i])) break;
+        if (lines[i]) section.push(lines[i]);
+      }
+      return section.map(asCheck).join('\n');
+    }
+    if (lines.some(isReviewHeading)) return '';
+    return lines.filter(line => line && !isClosing(line)).map(asCheck).join('\n');
+  }
+  function adminFieldValueHtml_(value) {
+    return isHttpUrl_(value)
+      ? `<a href="${escapeAdminHtml(value)}" target="_blank" rel="noopener">開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
+      : escapeAdminHtml(value);
+  }
+  function renderAdminFieldList_(names, fields, labelOverrides) {
+    const labelOf = name => (labelOverrides && labelOverrides[name]) || ADMIN_FIELD_LABELS[name] || name;
+    const valueOf = name => name === '振り返り対象の打ち手' ? adminCommittedActionsOf_(fields[name]) : fields[name];
+    let html = '';
+    let shortBuffer = [];
+    const flush = () => {
+      if (!shortBuffer.length) return;
+      html += '<div class="af-grid">' + shortBuffer.map(name =>
+        `<div class="af-item"><div class="af-label">${escapeAdminHtml(labelOf(name))}</div><div class="af-value">${adminFieldValueHtml_(valueOf(name))}</div></div>`
+      ).join('') + '</div>';
+      shortBuffer = [];
+    };
+    names.forEach(name => {
+      if (!fields[name]) return;
+      if (Object.prototype.hasOwnProperty.call(ADMIN_LONG_FIELDS, name)) {
+        flush();
+        html += `<div class="af-long ${ADMIN_LONG_FIELDS[name]}"><div class="af-label">${escapeAdminHtml(labelOf(name))}</div><div class="af-long-body">${escapeAdminHtml(valueOf(name))}</div></div>`;
+      } else {
+        shortBuffer.push(name);
+      }
+    });
+    flush();
+    return html;
+  }
+  function renderAdminFields_(fields, type) {
+    fields = fields || {};
+    const layout = ADMIN_FIELD_LAYOUT[type] || [];
+    // 来週の打ち手は「提案内容詳細」にも同じ文章が入るので、同じなら出さない
+    const duplicated = name => type === '来週の打ち手' && name === '提案内容詳細' && fields[name] === fields['来週の打ち手'];
+    const others = Object.keys(fields).filter(name =>
+      layout.indexOf(name) < 0 && ADMIN_HEAD_FIELDS.indexOf(name) < 0 && !duplicated(name)
+    );
+    const labelOverrides = type === '来週の打ち手' && isCombinedActionText_(fields['今週の振り返り'], fields['来週の打ち手'])
+      ? { '来週の打ち手': ADMIN_COMBINED_ACTION_LABEL }
+      : null;
+    let html = renderAdminFieldList_(layout, fields, labelOverrides);
+    if (others.length) {
+      html += `<details class="af-other"><summary>その他の項目（${others.length}）</summary>${renderAdminFieldList_(others, fields, labelOverrides)}</details>`;
+    }
+    return html || '<div class="af-value" style="color:#94a3b8;">入力された項目はありません</div>';
+  }
+  function adminTimeText_(fields) {
+    const pick = value => { const m = String(value || '').match(/(\d{1,2}:\d{2})/); return m ? m[1] : ''; };
+    const start = pick(fields && fields['予定開始日時']);
+    const end = pick(fields && fields['予定終了日時']);
+    return start ? start + (end ? '〜' + end : '') : '';
+  }
+  function renderAdminActivityCard_(d) {
+    const style = ADMIN_TYPE_STYLE[d.type] || { cls: '', label: d.type || '活動' };
+    const fields = d.fields || {};
+    const title = d.type === '来週の打ち手' ? '' : (fields['予定名'] || d.title || '');
+    const time = adminTimeText_(fields);
+    const sal = d.salFlag ? '<span class="act-sal"><i class="fa-solid fa-rocket"></i> SAL化</span>' : '';
+    return `
+      <div class="act-card ${style.cls}">
+        <div class="act-head">
+          <span class="act-badge ${style.cls}">${escapeAdminHtml(style.label)}</span>
+          ${title ? `<span class="act-title">${escapeAdminHtml(title)}</span>` : ''}
+          ${time ? `<span class="act-time"><i class="fa-regular fa-clock"></i> ${escapeAdminHtml(time)}</span>` : ''}
+          ${sal}
+        </div>
+        ${renderAdminFields_(fields, d.type)}
+      </div>`;
+  }
+  // 予定日の表示（"2026-10-13"・"10/13"・"2026/10/13" のどれでも M/d にする）
+  function adminDateLabel_(value) {
+    const text = String(value || '');
+    const m = text.match(/(\d{1,2})[\/-](\d{1,2})$/) || text.match(/\d{4}[\/-](\d{1,2})[\/-](\d{1,2})/);
+    return m ? Number(m[1]) + '/' + Number(m[2]) : text;
+  }
+  function showDetailPane(m) {
+    const pane = document.getElementById('detailPane');
+    const s = m.summary || { timestamp: '未完了', issues: '' };
+    const submission = m.submissionStatus || { dailySubmittedCount: 0, dailyTotal: 5, dailyComplete: false, actionSubmitted: false, weeklyComplete: false, legacyCompletionMode: false };
+    const submissionBreakdownHtml = submission.legacyCompletionMode
+      ? '<span>旧週報の送信記録を使用</span>'
+      : submission.dailyNotRequired
+      ? '<span>振り返り・打ち手 ' + (submission.actionSubmitted ? '済' : '未') + '</span><span style="color:#64748b;">SMBC船週報（日別報告なし）</span>'
+      : '<span>日別 ' + (submission.dailySubmittedCount || 0) + '/' + (submission.dailyTotal || 5) + '</span>' +
+        '<span>来週の打ち手 ' + (submission.actionSubmitted ? '済' : '未') + '</span>';
+    const submissionColor = submission.weeklyComplete ? '#059669' : '#dc2626';
+    const submissionLabel = submission.weeklyComplete ? '提出完了' : '未完了';
+    const details = m.details || [];
+    const actionDetails = details.filter(d => d.type === '来週の打ち手');
+    const activities = details.filter(d => d.type !== '来週の打ち手')
+      .map(d => Object.assign({}, d, { isFuture: false }))
+      .concat((m.futurePlans || []).map(d => Object.assign({}, d, { isFuture: true })));
+    let detailHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom:20px;">
+        <div><h4 style="margin:0; font-weight:900;">${escapeAdminHtml(m.name)}</h4><div class="member-summary"><i class="fa-solid fa-chart-simple"></i> 個人実績サマリー</div></div>
+        <span style="font-size:0.85rem; color:var(--text-muted);"><i class="fa-regular fa-clock"></i> 送信: ${escapeAdminHtml(s.timestamp)}</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; padding:12px 14px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; font-weight:900;">
+        <span style="color:${submissionColor};">${submissionLabel}</span>
+        ${submissionBreakdownHtml}
+      </div>
+      ${renderPersonalKpiGrid(m)}
+      <div class="detail-section-title mt-4"><i class="fa-solid fa-bullseye text-success"></i> 振り返り・打ち手</div>
+      ${actionDetails.length
+        ? actionDetails.map(renderAdminActivityCard_).join('')
+        : '<div class="detail-empty-note">まだ提出されていません</div>'}
+      ${s.issues ? `<div class="detail-section-title mt-4"><i class="fa-regular fa-comment-dots text-secondary"></i> JMへの共有・相談事項</div><div class="report-box">${escapeAdminHtml(s.issues)}</div>` : ''}
+      ${isSmbcTeam(currentTeam) ? '' : renderPersonalChannelSal(m.name)}
+      <div class="detail-section-title mt-4"><i class="fa-solid fa-list-check text-primary"></i> 活動明細＆予定</div>
+    `;
+    if (activities.length === 0) {
+      detailHtml += '<div class="detail-empty-note">記録はありません</div>';
+    } else {
+      const typeOrder = { "今週の帯同": 1, "今週の勉強会": 2, "今週の打合せ": 3, "来週のパートナーへのアプローチ計画": 5, "来週の打診予定": 5 };
+      activities.sort((a, b) => {
+        const da = String(a.date || ''), db = String(b.date || '');
+        if (da !== db) return da > db ? 1 : -1;
+        return (typeOrder[a.type] || 99) - (typeOrder[b.type] || 99);
+      });
+      let currentGroupDate = null;
+      activities.forEach(d => {
+        const dateLabel = d.isFuture ? '来週の予定' : (adminDateLabel_(d.date) || '日付なし');
+        if (dateLabel !== currentGroupDate) {
+          detailHtml += `<div class="act-date-head">📅 ${escapeAdminHtml(dateLabel)}</div>`;
+          currentGroupDate = dateLabel;
+        }
+        detailHtml += renderAdminActivityCard_(d);
+      });
+    }
+    pane.innerHTML = detailHtml;
+    loadPersonalKpiMonthComparison(m.name, currentPeriod);
+  }
+  let slideRequestAdminData = null;
+  const slideJsonDrafts = new Map();
+  function updateAdminActionBar(targetData) {
+      if (!targetData || !targetData.stats) return;
+      const stats = targetData.stats;
+      const total = Math.max(0, Number(stats.total || 0));
+      const submittedCount = Math.max(0, Math.min(total, Number(stats.submitted || 0)));
+      const inProgressCount = Math.max(0, Math.min(total - submittedCount, Number(stats.inProgress || 0)));
+      const notStartedCount = Math.max(0, total - submittedCount - inProgressCount);
+      const unsubmittedCount = Math.max(0, total - submittedCount);
+      const submittedRate = total > 0 ? (submittedCount / total) * 100 : 0;
+      const inProgressRate = total > 0 ? (inProgressCount / total) * 100 : 0;
+      const periodLabel = currentPeriod === 'current' ? '今週分' : '先週分';
+      const periodEl = document.getElementById('actionPeriodLabel');
+      const countEl = document.getElementById('actionUnsubmittedCount');
+      const helperEl = document.getElementById('actionHelperText');
+      const doneEl = document.getElementById('submissionDoneCount');
+      const inProgressEl = document.getElementById('submissionInProgressCount');
+      const notStartedEl = document.getElementById('submissionNotStartedCount');
+      const doneBar = document.getElementById('submissionDoneBar');
+      const progressBar = document.getElementById('submissionProgressBar');
+      const progressTrack = document.querySelector('.submission-progress-track');
+      const button = document.getElementById('manualReminderBtn');
+      if (periodEl) periodEl.textContent = periodLabel;
+      if (countEl) countEl.textContent = unsubmittedCount + '名';
+      if (doneEl) doneEl.textContent = submittedCount;
+      if (inProgressEl) inProgressEl.textContent = inProgressCount;
+      if (notStartedEl) notStartedEl.textContent = notStartedCount;
+      if (doneBar) doneBar.style.width = submittedRate + '%';
+      if (progressBar) {
+        progressBar.style.left = submittedRate + '%';
+        progressBar.style.width = inProgressRate + '%';
+      }
+      if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(Math.round(submittedRate)));
+      if (helperEl) {
+        const legacyMode = Boolean(targetData && targetData.legacyCompletionMode);
+        helperEl.textContent = legacyMode
+          ? (
+            unsubmittedCount > 0
+              ? '旧週報の送信記録を基準にしています。'
+              : '旧週報の送信記録では全員提出済みです。'
+          )
+          : isSmbcTeam(currentTeam)
+          ? (
+            unsubmittedCount > 0
+              ? '完了条件は、SMBC船週報で「振り返り・打ち手」を提出することです。'
+              : '全員がSMBC船週報で「振り返り・打ち手」を提出済みです。'
+          )
+          : (
+            unsubmittedCount > 0
+              ? '完了条件は「月〜金（祝日を除く）＋今週の振り返り＆来週の打ち手」です。'
+              : '全員が月〜金（祝日を除く）と「今週の振り返り＆来週の打ち手」を提出済みです。'
+          );
+      }
+      if (button) {
+        button.disabled = unsubmittedCount === 0;
+        button.innerHTML = unsubmittedCount > 0
+          ? '<i class="fa-brands fa-slack"></i> 未完了' + unsubmittedCount + '名へ再通知'
+          : '<i class="fa-solid fa-check"></i> 全員提出済み';
+      }
+    }
+
+  function getDefaultManualReminderMessage_() {
+      return [
+        '週報の未完了が残っています。',
+        isSmbcTeam(currentTeam)
+          ? '「今週の活動」と「今週の振り返り＆来週の打ち手」を確認して、提出を完了してください。'
+          : '月〜金の日別報告と「今週の振り返り＆来週の打ち手」を確認して、入力を完了してください。',
+        'よろしくお願いします！'
+      ].join('\n');
+    }
+  function sendManualUnsubmittedFromDashboard() {
+      const targetData = currentPeriod === 'current'
+        ? serverData.currentWeek[currentTeam]
+        : serverData.lastWeek[currentTeam];
+      if (!targetData || !targetData.stats) return;
+      const unsubmittedCount =
+        Number(targetData.stats.total || 0) - Number(targetData.stats.submitted || 0);
+      if (unsubmittedCount <= 0) {
+        setManualReminderStatus('全員提出済みです。', 'ok');
+        return;
+      }
+      const periodLabel = currentPeriod === 'current' ? '今週分' : '先週分';
+      const context = document.getElementById('manualReminderEditorContext');
+      const textarea = document.getElementById('manualReminderMessage');
+      const modal = document.getElementById('manualReminderEditor');
+      const editorStatus = document.getElementById('manualReminderEditorStatus');
+      if (context) {
+        context.textContent =
+          currentTeam.toUpperCase() + ' TEAM／' + periodLabel +
+          '／未提出者' + unsubmittedCount + '名';
+      }
+      if (textarea) textarea.value = getDefaultManualReminderMessage_();
+      if (editorStatus) {
+        editorStatus.className = 'manual-reminder-editor-status';
+        editorStatus.textContent = 'メンション、週報アプリURLは自動で追加されます。';
+      }
+      if (modal) modal.hidden = false;
+      setTimeout(function() {
+        if (textarea) {
+          textarea.focus();
+          textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
+      }, 0);
+    }
+  function closeManualReminderEditor() {
+      const modal = document.getElementById('manualReminderEditor');
+      if (modal) modal.hidden = true;
+    }
+  function submitManualUnsubmittedReminder() {
+      const targetData = currentPeriod === 'current'
+        ? serverData.currentWeek[currentTeam]
+        : serverData.lastWeek[currentTeam];
+      if (!targetData || !targetData.stats) return;
+      const textarea = document.getElementById('manualReminderMessage');
+      const message = textarea ? textarea.value.trim() : '';
+      const editorStatus = document.getElementById('manualReminderEditorStatus');
+      const sendButton = document.getElementById('manualReminderEditorSend');
+      const dashboardButton = document.getElementById('manualReminderBtn');
+      if (!message) {
+        if (editorStatus) {
+          editorStatus.className = 'manual-reminder-editor-status error';
+          editorStatus.textContent = '送信する文章を入力してください。';
+        }
+        return;
+      }
+      if (message.length > 1200) {
+        if (editorStatus) {
+          editorStatus.className = 'manual-reminder-editor-status error';
+          editorStatus.textContent = '文章は1200文字以内にしてください。';
+        }
+        return;
+      }
+      if (sendButton) {
+        sendButton.disabled = true;
+        sendButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 送信中';
+      }
+      if (dashboardButton) {
+        dashboardButton.disabled = true;
+        dashboardButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 送信中';
+      }
+      if (editorStatus) {
+        editorStatus.className = 'manual-reminder-editor-status';
+        editorStatus.textContent = '最新の提出状況を確認してから送信しています。';
+      }
+      setManualReminderStatus('提出状況を再確認してから送信しています。', '');
+      google.script.run
+        .withSuccessHandler(result => {
+          if (result && result.reason === 'ALL_SUBMITTED') {
+            setManualReminderStatus('全員提出済みのため、送信しませんでした。', 'ok');
+          } else if (result && result.reason === 'RECENTLY_SENT') {
+            setManualReminderStatus('3分以内に同じ対象へ送信済みです。二重送信を防止しました。', 'info');
+          } else {
+            const missingText = result && result.missingNames && result.missingNames.length
+              ? '（Slack ID未設定：' + result.missingNames.join('、') + '）'
+              : '';
+            setManualReminderStatus(
+              '未提出者' + Number(result && result.sentCount || 0) +
+              '名へSlackメンションを送信しました。' + missingText,
+              'ok'
+            );
+          }
+          closeManualReminderEditor();
+          if (sendButton) {
+            sendButton.disabled = false;
+            sendButton.innerHTML = '<i class="fa-brands fa-slack"></i> この内容で送信';
+          }
+          if (dashboardButton) dashboardButton.disabled = false;
+          updateAdminActionBar(targetData);
+        })
+        .withFailureHandler(error => {
+          const errorText = error && error.message ? error.message : 'Slack通知に失敗しました。';
+          setManualReminderStatus(errorText, 'error');
+          if (editorStatus) {
+            editorStatus.className = 'manual-reminder-editor-status error';
+            editorStatus.textContent = errorText;
+          }
+          if (sendButton) {
+            sendButton.disabled = false;
+            sendButton.innerHTML = '<i class="fa-brands fa-slack"></i> この内容で送信';
+          }
+          if (dashboardButton) dashboardButton.disabled = false;
+          updateAdminActionBar(targetData);
+        })
+        .sendManualUnsubmittedReminder(currentTeam, currentPeriod, message);
+    }
+
+  function setManualReminderStatus(message, kind) {
+      const element = document.getElementById('manualReminderStatus');
+      if (!element) return;
+      element.className = 'manual-reminder-status' + (kind ? ' ' + kind : '');
+      element.textContent = message || '';
+    }
+
+  function loadSlideRequests(forceRefresh) {
+    const status = document.getElementById("slideRequestStatus");
+    const list = document.getElementById("slideRequestList");
+    if (!status || !list) return;
+    status.className = "rovo-step-status";
+    status.textContent = "スライド作成依頼を読み込んでいます...";
+    if (!forceRefresh && slideRequestAdminData) {
+      renderSlideRequests(slideRequestAdminData);
+      return;
+    }
+    const filters = {
+      status: document.getElementById("slideStatusFilter").value,
+      keyword: document.getElementById("slideKeywordFilter").value.trim()
+    };
+    google.script.run
+      .withSuccessHandler(function(data) {
+        slideRequestAdminData = data;
+        renderSlideRequests(data);
+      })
+      .withFailureHandler(function(error) {
+        status.className = "rovo-step-status error";
+        status.textContent = error && error.message ? error.message : "依頼を取得できませんでした。";
+      })
+      .getSlideRequestAdminData(filters);
+  }
+  function renderSlideRequests(data) {
+    const status = document.getElementById("slideRequestStatus");
+    const list = document.getElementById("slideRequestList");
+    const counts = data.counts || {};
+    document.getElementById("slideKpiTotal").textContent = counts.total || 0;
+    document.getElementById("slideKpiNew").textContent = counts["未着手"] || 0;
+    document.getElementById("slideKpiRovo").textContent = counts["ROVO作成中"] || 0;
+    document.getElementById("slideKpiReview").textContent = counts["スライド確認待ち"] || 0;
+    document.getElementById("slideKpiDone").textContent = counts["完了"] || 0;
+    document.getElementById("slideRovoLink").href = data.rovoUrl || "#";
+    document.getElementById("slideOutputFolderLink").href = data.outputFolderUrl || "#";
+    status.className = "rovo-step-status success";
+    status.textContent = (data.requests || []).length + "件を表示しています。Slack："
+      + (data.slackReady ? "送信可能" : "Bot Token未設定");
+    if (!data.requests || !data.requests.length) {
+      list.innerHTML = '<div class="slide-empty">条件に一致する依頼はありません。</div>';
+      return;
+    }
+    list.innerHTML = data.requests.map(function(item) {
+      const draft = slideJsonDrafts.get(item.requestId) || "";
+      const options = (data.statuses || []).map(function(value) {
+        return '<option value="' + slideEsc(value) + '"' +
+          (value === item.status ? " selected" : "") + ">" + slideEsc(value) + "</option>";
+      }).join("");
+      const details = [
+        ["申請者", item.requesterName + (item.requesterEmail ? "\\n" + item.requesterEmail : "")],
+        ["希望納期", item.dueDate || "未入力"],
+        ["営業事務担当", item.adminOwner || "未設定"]
+      ].map(function(pair) {
+        return '<div class="slide-detail"><div class="slide-detail-label">' +
+          slideEsc(pair[0]) + '</div><div class="slide-detail-value">' +
+          slideEsc(pair[1]) + '</div></div>';
+      }).join("");
+      return '<article class="slide-request-card" data-request-id="' + slideEsc(item.requestId) + '">' +
+        '<div class="slide-request-top"><div><div class="slide-request-id">' +
+        slideEsc(item.requestId) + '｜申請 ' + slideEsc(item.requestedAt) + '</div>' +
+        '<div class="slide-request-title">' + slideEsc(item.bankName) + '</div>' +
+        '<div class="slide-request-meta"><span><i class="fa-solid fa-location-dot"></i> ' +
+        slideEsc(item.area) + '</span><span><i class="fa-regular fa-calendar"></i> 打合せ ' +
+        slideEsc(item.meetingDate || "未入力") + '</span>' +
+        (item.slackSharedAt ? '<span><i class="fa-brands fa-slack"></i> 共有済み ' +
+          slideEsc(item.slackSharedAt) + '</span>' : '') + '</div></div>' +
+        '<select class="slide-status-select" onchange="changeSlideRequestStatus(\'' +
+        slideEscJs(item.requestId) + '\',this.value)">' + options + '</select></div>' +
+        '<div class="slide-request-details">' + details + '</div>' +
+        '<div class="slide-workflow">' +
+        '<button class="slide-action primary" onclick="copySlideRovoInput(\'' +
+          slideEscJs(item.requestId) + '\',this)"><i class="fa-regular fa-copy"></i> 1. ROVO用コピー</button>' +
+        '<button class="slide-action" onclick="validateSlideJson(\'' +
+          slideEscJs(item.requestId) + '\')"><i class="fa-solid fa-check-double"></i> 2. JSON検証</button>' +
+        '<button class="slide-action green" onclick="createSlideForRequest(\'' +
+          slideEscJs(item.requestId) + '\')"><i class="fa-brands fa-google-drive"></i> 3. スライド生成</button>' +
+        '<button class="slide-action slack" ' + (!item.slideUrl || item.slackSharedAt ? "disabled" : "") +
+          ' onclick="sendSlideRequestToSlack(\'' + slideEscJs(item.requestId) + '\')">' +
+          '<i class="fa-brands fa-slack"></i> 4. Slack共有</button></div>' +
+        '<div class="slide-json-wrap"><div class="slide-json-label"><span>ROVO回答（schema 3.1 JSON）</span>' +
+        (item.slideUrl ? '<a href="' + slideEsc(item.slideUrl) +
+          '" target="_blank">完成スライドを開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>' : '') +
+        '</div><textarea class="slide-json-text" id="slideJson_' + slideEsc(item.requestId) +
+          '" oninput="slideJsonDrafts.set(\'' + slideEscJs(item.requestId) +
+          '\',this.value)" placeholder="ROVOが出力したJSONを全文貼り付け">' +
+          slideEsc(draft) + '</textarea></div>' +
+        '<div class="slide-card-status" id="slideCardStatus_' + slideEsc(item.requestId) + '"></div>' +
+        '</article>';
+    }).join("");
+  }
+  function copySlideRovoInput(requestId, button) {
+    setSlideCardStatus(requestId, "ROVO用データを作成しています。", "");
+    button.disabled = true;
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        copySlideText(result.promptText).then(function() {
+          button.innerHTML = '<i class="fa-solid fa-check"></i> コピー完了';
+          setSlideCardStatus(requestId, "コピーしました。ROVOへ貼り付けてください。", "ok");
+          setTimeout(function() {
+            button.innerHTML = '<i class="fa-regular fa-copy"></i> 1. ROVO用コピー';
+          }, 1800);
+        });
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        setSlideCardStatus(requestId, slideErrorText(error), "error");
+      })
+      .getSlideRequestRovoPrompt(requestId);
+  }
+  function validateSlideJson(requestId) {
+    const text = getSlideJsonText(requestId);
+    if (!text) return setSlideCardStatus(requestId, "ROVO回答を貼り付けてください。", "error");
+    setSlideCardStatus(requestId, "JSONを検証しています。", "");
+    google.script.run
+      .withSuccessHandler(function(result) {
+        const warning = result.warnings && result.warnings.length
+          ? " 注意：" + result.warnings.join("／") : "";
+        setSlideCardStatus(requestId, "検証OK：シナリオ" + result.scenarioCount +
+          "件、参照元" + result.sourceCount + "件。" + warning, warning ? "error" : "ok");
+      })
+      .withFailureHandler(function(error) {
+        setSlideCardStatus(requestId, slideErrorText(error), "error");
+      })
+      .validateSlideRequestRovoJson(requestId, text);
+  }
+  function createSlideForRequest(requestId) {
+    const text = getSlideJsonText(requestId);
+    if (!text) return setSlideCardStatus(requestId, "ROVO回答を貼り付けてください。", "error");
+    const item = (slideRequestAdminData.requests || []).find(function(row) {
+      return row.requestId === requestId;
+    });
+    const force = Boolean(item && item.slideUrl);
+    if (force && !confirm("既に完成スライドがあります。新しいコピーを作成しますか？")) return;
+    if (!confirm("JSONを検証し、共有テンプレートからスライドを作成します。続けますか？")) return;
+    setSlideCardStatus(requestId, "スライドを生成しています。画面を閉じずにお待ちください。", "");
+    google.script.run
+      .withSuccessHandler(function(result) {
+        setSlideCardStatus(requestId, "スライドを作成しました。内容を確認してからSlack共有してください。", "ok");
+        window.open(result.url, "_blank");
+        slideRequestAdminData = null;
+        setTimeout(function() { loadSlideRequests(true); }, 500);
+      })
+      .withFailureHandler(function(error) {
+        setSlideCardStatus(requestId, slideErrorText(error), "error");
+      })
+      .createSlideFromRequest(requestId, text, force);
+  }
+  function sendSlideRequestToSlack(requestId) {
+    if (!confirm("完成スライドURLを専用Slackチャンネルへ投稿します。送信後は同じ依頼を再送しません。よろしいですか？")) return;
+    setSlideCardStatus(requestId, "Slackへ送信しています。", "");
+    google.script.run
+      .withSuccessHandler(function(result) {
+        setSlideCardStatus(requestId, result.skipped ? "既にSlack共有済みです。" : "Slackへ共有しました。", "ok");
+        slideRequestAdminData = null;
+        setTimeout(function() { loadSlideRequests(true); }, 500);
+      })
+      .withFailureHandler(function(error) {
+        setSlideCardStatus(requestId, slideErrorText(error), "error");
+      })
+      .sendCompletedSlideToSlack(requestId);
+  }
+  function changeSlideRequestStatus(requestId, status) {
+    setSlideCardStatus(requestId, "ステータスを更新しています。", "");
+    google.script.run
+      .withSuccessHandler(function() {
+        setSlideCardStatus(requestId, "ステータスを更新しました。", "ok");
+        slideRequestAdminData = null;
+      })
+      .withFailureHandler(function(error) {
+        setSlideCardStatus(requestId, slideErrorText(error), "error");
+      })
+      .updateSlideRequestStatus(requestId, status);
+  }
+  function getSlideJsonText(requestId) {
+    const element = document.getElementById("slideJson_" + requestId);
+    return element ? element.value.trim() : "";
+  }
+  function setSlideCardStatus(requestId, message, kind) {
+    const element = document.getElementById("slideCardStatus_" + requestId);
+    if (!element) return;
+    element.className = "slide-card-status" + (kind ? " " + kind : "");
+    element.textContent = message;
+  }
+  function copySlideText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function(resolve, reject) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy") ? resolve() : reject(new Error("コピーできませんでした。")); }
+      catch (error) { reject(error); }
+      area.remove();
+    });
+  }
+  function slideEsc(value) {
+    return escapeAdminHtml(value);
+  }
+  function slideEscJs(value) {
+    let text = String(value == null ? "" : value);
+    text = text.split(String.fromCharCode(92)).join(String.fromCharCode(92, 92));
+    return text.split("'").join(String.fromCharCode(92) + "'");
+  }
+  function slideErrorText(error) {
+    return error && error.message ? error.message : "処理に失敗しました。";
+  }
+</script>
+<script>
+  // ===== SMBC専用：提出状況・催促・振り返りボード（2026-11-04）=====
+  // SMBCの数字（帯同・SAL）は管理側のスプシで見るので、ここでは出さない。
+  // 週報確認タブでSMBCを選ぶと、ふだんの数字のカード・メンバー一覧の代わりに、このボードを出す。
+  // 「今週分／先週分」の切り替えは、画面上のボタンと同じ（currentPeriod）。
+  let smbcBoardFilter = 'all';     // all：全員 / done：提出済み / yet：未提出
+  let smbcBoardSearch = '';
+  let smbcBoardExpandAll = false;
+
+  function smbcTeamData_(period) {
+    if (!serverData) return null;
+    const group = period === 'current' ? serverData.currentWeek
+      : period === 'last' ? serverData.lastWeek : serverData.previousWeek;
+    return group ? group[currentTeam] : null;
+  }
+  function smbcWeekRangeText_() {
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    const day = monday.getDay();
+    monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
+    if (currentPeriod === 'last') monday.setDate(monday.getDate() - 7);
+    const sunday = new Date(monday);
+    sunday.setDate(sunday.getDate() + 6);
+    const md = d => (d.getMonth() + 1) + '/' + d.getDate();
+    return md(monday) + '〜' + md(sunday);
+  }
+  // done：提出済み / partial：活動だけ保存（振り返り・打ち手はまだ） / none：未着手
+  function smbcMemberState_(member) {
+    if (member.submitted) return 'done';
+    return member.summary ? 'partial' : 'none';
+  }
+  const SMBC_STATE_LABEL = { done: '提出済み', partial: '活動だけ保存', none: '未着手' };
+  const SMBC_STATE_ORDER = { none: 0, partial: 1, done: 2 };
+  function smbcActionDetail_(member) {
+    return ((member && member.details) || []).filter(d => d.type === '来週の打ち手')[0] || null;
+  }
+  // 先週コミットした打ち手：保存した「振り返り対象の打ち手」、なければ前の週に出した「来週の打ち手」
+  // 2026-11-06〜 前週の文章はGeminiの出力まるごとなので、「✅」の行だけを出す（adminCommittedActionsOf_）
+  // 前週の「来週の打ち手」（V列）を先に使う。なければ、この週に保存した「振り返り対象の打ち手」
+  function smbcPreviousAction_(member, action) {
+    const prevTeam = smbcTeamData_(currentPeriod === 'current' ? 'last' : 'previous');
+    const prevMember = prevTeam ? (prevTeam.members || []).find(m => m.name === member.name) : null;
+    const prevAction = smbcActionDetail_(prevMember);
+    if (prevAction && prevAction.nextAction) return adminCommittedActionsOf_(prevAction.nextAction);
+    return action && action.reviewTargetAction ? adminCommittedActionsOf_(action.reviewTargetAction) : '';
+  }
+  function smbcSortedMembers_(team) {
+    return (team.members || []).slice().sort((a, b) =>
+      SMBC_STATE_ORDER[smbcMemberState_(a)] - SMBC_STATE_ORDER[smbcMemberState_(b)] ||
+      String(a.name).localeCompare(String(b.name), 'ja'));
+  }
+
+  // updateDashboardData の最後から呼ぶ。SMBCのときだけボードを出し、ふだんの部品を隠す
+  function renderSmbcBoard_() {
+    const smbc = isSmbcTeam(currentTeam);
+    ['.kpi-row', '.db-grid'].forEach(selector => {
+      const element = document.querySelector(selector);
+      if (element) element.style.display = smbc ? 'none' : '';
+    });
+    const board = document.getElementById('smbcBoard');
+    if (!board) return;
+    board.hidden = !smbc;
+    if (!smbc) return;
+    const team = smbcTeamData_(currentPeriod);
+    if (!team) { board.innerHTML = '<div class="smbc-empty">データがありません</div>'; return; }
+    const members = smbcSortedMembers_(team);
+    const counts = { done: 0, partial: 0, none: 0 };
+    members.forEach(m => counts[smbcMemberState_(m)]++);
+    const total = members.length || 1;
+    const unsubmitted = counts.partial + counts.none;
+    const periodLabel = currentPeriod === 'current' ? '今週分' : '先週分';
+
+    board.innerHTML = `
+      <section class="smbc-status-card">
+        <div class="smbc-status-head">
+          <div class="smbc-status-title"><i class="fa-solid fa-file-circle-check text-primary"></i>提出状況<span class="smbc-week">${escapeAdminHtml(periodLabel + '　' + smbcWeekRangeText_())}</span></div>
+          <div class="smbc-counts">
+            <span class="c-done"><strong>${counts.done}</strong>提出済み</span>
+            <span class="c-partial"><strong>${counts.partial}</strong>活動だけ保存</span>
+            <span class="c-none"><strong>${counts.none}</strong>未着手</span>
+          </div>
+          <button type="button" class="smbc-remind-btn" data-smbc-remind ${unsubmitted ? '' : 'disabled'}>
+            <i class="fa-brands fa-slack"></i>${unsubmitted ? '未提出' + unsubmitted + '名にSlackで催促' : '全員提出済み'}
+          </button>
+        </div>
+        <div class="smbc-progress" aria-hidden="true">
+          <span class="p-done" style="width:${counts.done / total * 100}%"></span>
+          <span class="p-partial" style="width:${counts.partial / total * 100}%"></span>
+        </div>
+        <div class="smbc-people">
+          ${members.map(m => {
+            const state = smbcMemberState_(m);
+            const note = state === 'done' && m.summary ? m.summary.timestamp : SMBC_STATE_LABEL[state];
+            return `<button type="button" class="smbc-person st-${state}" data-smbc-jump="${escapeAdminHtml(m.name)}"><span class="smbc-dot"></span>${escapeAdminHtml(m.name)}<small>${escapeAdminHtml(note)}</small></button>`;
+          }).join('')}
+        </div>
+        <div class="smbc-remind-status" id="smbcRemindStatus">催促は、送る相手と文章を確認してから送ります（自動では送りません）。</div>
+      </section>
+      <div class="smbc-toolbar">
+        <div class="smbc-toolbar-title"><i class="fa-solid fa-bullseye text-success me-1"></i>振り返り・打ち手</div>
+        <div class="smbc-tools">
+          <div class="smbc-seg">
+            <button type="button" data-smbc-filter="all" class="${smbcBoardFilter === 'all' ? 'active' : ''}">全員</button>
+            <button type="button" data-smbc-filter="done" class="${smbcBoardFilter === 'done' ? 'active' : ''}">提出済み</button>
+            <button type="button" data-smbc-filter="yet" class="${smbcBoardFilter === 'yet' ? 'active' : ''}">未提出</button>
+          </div>
+          <input type="search" class="smbc-search" id="smbcSearch" placeholder="氏名・言葉で検索" value="${escapeAdminHtml(smbcBoardSearch)}">
+          <button type="button" class="smbc-ghost" data-smbc-expand-all>${smbcBoardExpandAll ? 'すべてたたむ' : 'すべて開く'}</button>
+        </div>
+      </div>
+      <div class="smbc-cards" id="smbcCards"></div>`;
+    const search = document.getElementById('smbcSearch');
+    if (search) search.addEventListener('input', () => { smbcBoardSearch = search.value; renderSmbcCards_(); });
+    renderSmbcCards_();
+  }
+
+  function smbcTextBlock_(tone, label, text, emptyText, extraClass) {
+    const value = String(text || '').trim();
+    return `<div class="smbc-col tone-${tone}${extraClass ? ' ' + extraClass : ''}"><div class="smbc-col-label">${label}</div>` +
+      (value ? `<div class="smbc-text">${escapeAdminHtml(value)}</div>` : `<div class="smbc-text empty">${escapeAdminHtml(emptyText)}</div>`) +
+      '</div>';
+  }
+
+  function renderSmbcCards_() {
+    const container = document.getElementById('smbcCards');
+    const team = smbcTeamData_(currentPeriod);
+    if (!container || !team) return;
+    const keyword = String(smbcBoardSearch || '').trim().toLowerCase();
+    const cards = smbcSortedMembers_(team).map(member => {
+      const state = smbcMemberState_(member);
+      if (smbcBoardFilter === 'done' && state !== 'done') return '';
+      if (smbcBoardFilter === 'yet' && state === 'done') return '';
+      const action = smbcActionDetail_(member);
+      const previous = smbcPreviousAction_(member, action);
+      const review = action ? action.weeklyReview : '';
+      const next = action ? action.nextAction : '';
+      const month = action ? action.monthlyReview : '';
+      const issues = member.summary ? member.summary.issues : '';
+      if (keyword && [member.name, previous, review, next, month, issues].join('\n').toLowerCase().indexOf(keyword) < 0) return '';
+      const meta = state === 'done' && member.summary ? '提出 ' + member.summary.timestamp
+        : state === 'partial' && member.summary ? '活動を保存 ' + member.summary.timestamp : 'まだ開いていません';
+      const notYet = state === 'done' ? '（記入なし）' : 'まだ提出されていません';
+      const extra = [
+        month ? smbcTextBlock_('month', '<i class="fa-regular fa-calendar-check me-1"></i>月末の振り返り', month, '') : '',
+        issues ? smbcTextBlock_('issue', '<i class="fa-regular fa-comment-dots me-1"></i>JMへの共有・相談事項', issues, '') : ''
+      ].join('');
+      return `
+        <article class="smbc-card st-${state}${smbcBoardExpandAll ? ' expanded' : ''}" data-smbc-card="${escapeAdminHtml(member.name)}">
+          <div class="smbc-card-head">
+            <span class="smbc-name">${escapeAdminHtml(member.name)}</span>
+            <span class="smbc-badge">${SMBC_STATE_LABEL[state]}</span>
+            <span class="smbc-meta">${escapeAdminHtml(meta)}</span>
+            <button type="button" class="smbc-ghost" data-smbc-toggle>${smbcBoardExpandAll ? 'たたむ' : '全文を見る'}</button>
+          </div>
+          <div class="smbc-flow">
+            ${smbcTextBlock_('prev', '① 先週コミットした打ち手', previous, '前週の打ち手はありません')}
+            ${String(review || '').trim()
+              ? smbcTextBlock_('review', '② 今週の振り返り', review, notYet) + smbcTextBlock_('action', '③ 来週の打ち手', next, notYet)
+              : smbcTextBlock_('action', '② 今週の振り返り＆来週の打ち手', next, notYet, 'smbc-col-wide')}
+          </div>
+          ${extra ? `<div class="smbc-extra">${extra}</div>` : ''}
+        </article>`;
+    }).filter(Boolean);
+    container.innerHTML = cards.length ? cards.join('') : '<div class="smbc-empty">該当するメンバーはいません</div>';
+  }
+
+  // ボードの中のボタン（1か所で受ける）
+  document.addEventListener('click', function(event) {
+    const board = document.getElementById('smbcBoard');
+    if (!board || board.hidden || !board.contains(event.target)) return;
+    const target = event.target.closest('[data-smbc-filter],[data-smbc-expand-all],[data-smbc-toggle],[data-smbc-jump],[data-smbc-remind]');
+    if (!target) return;
+    if (target.hasAttribute('data-smbc-filter')) {
+      smbcBoardFilter = target.getAttribute('data-smbc-filter');
+      board.querySelectorAll('[data-smbc-filter]').forEach(b => b.classList.toggle('active', b === target));
+      renderSmbcCards_();
+    } else if (target.hasAttribute('data-smbc-expand-all')) {
+      smbcBoardExpandAll = !smbcBoardExpandAll;
+      target.textContent = smbcBoardExpandAll ? 'すべてたたむ' : 'すべて開く';
+      renderSmbcCards_();
+    } else if (target.hasAttribute('data-smbc-toggle')) {
+      const card = target.closest('.smbc-card');
+      card.classList.toggle('expanded');
+      target.textContent = card.classList.contains('expanded') ? 'たたむ' : '全文を見る';
+    } else if (target.hasAttribute('data-smbc-jump')) {
+      const name = target.getAttribute('data-smbc-jump');
+      let card = Array.from(board.querySelectorAll('[data-smbc-card]')).find(c => c.getAttribute('data-smbc-card') === name);
+      if (!card) {   // 絞り込みで隠れていたら、全員に戻してから探す
+        smbcBoardFilter = 'all';
+        smbcBoardSearch = '';
+        renderSmbcBoard_();
+        card = Array.from(document.querySelectorAll('[data-smbc-card]')).find(c => c.getAttribute('data-smbc-card') === name);
+      }
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        card.classList.add('flash');
+        setTimeout(() => card.classList.remove('flash'), 1400);
+      }
+    } else if (target.hasAttribute('data-smbc-remind')) {
+      openSmbcRemindModal_();
+    }
+  });
+
+  // ---- 催促（送る相手を選んで、文章を確認してから送る）----
+  function ensureSmbcRemindModal_() {
+    let modal = document.getElementById('smbcRemindModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.className = 'manual-reminder-editor';
+    modal.id = 'smbcRemindModal';
+    modal.hidden = true;
+    modal.innerHTML = `
+      <div class="manual-reminder-editor-card" role="dialog" aria-modal="true" aria-labelledby="smbcRemindTitle">
+        <div class="manual-reminder-editor-head">
+          <div>
+            <h2 class="manual-reminder-editor-title" id="smbcRemindTitle"><i class="fa-brands fa-slack"></i> SMBCの未提出者に催促</h2>
+            <div class="manual-reminder-editor-context" id="smbcRemindContext"></div>
+          </div>
+          <button type="button" class="manual-reminder-editor-close" data-smbc-close aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <label class="manual-reminder-editor-label">送る相手（チェックを外すと送りません）</label>
+        <div class="smbc-remind-list" id="smbcRemindList"></div>
+        <label class="manual-reminder-editor-label" for="smbcRemindMessage">送信する本文</label>
+        <textarea class="manual-reminder-editor-textarea" id="smbcRemindMessage" maxlength="1200"></textarea>
+        <div class="manual-reminder-editor-status" id="smbcRemindEditorStatus">メンション・SMBC船週報のURLは自動で付きます。</div>
+        <div class="manual-reminder-editor-actions">
+          <button type="button" class="manual-reminder-editor-cancel" data-smbc-close>キャンセル</button>
+          <button type="button" class="manual-reminder-editor-send" id="smbcRemindSend"><i class="fa-brands fa-slack"></i> この内容で送信</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(event) {
+      if (event.target === modal || event.target.closest('[data-smbc-close]')) modal.hidden = true;
+    });
+    document.getElementById('smbcRemindSend').addEventListener('click', submitSmbcRemind_);
+    return modal;
+  }
+  function openSmbcRemindModal_() {
+    const team = smbcTeamData_(currentPeriod);
+    if (!team) return;
+    const targets = smbcSortedMembers_(team).filter(m => smbcMemberState_(m) !== 'done');
+    if (!targets.length) return;
+    const modal = ensureSmbcRemindModal_();
+    document.getElementById('smbcRemindContext').textContent =
+      (currentPeriod === 'current' ? '今週分' : '先週分') + '（' + smbcWeekRangeText_() + '）／未提出' + targets.length + '名';
+    document.getElementById('smbcRemindList').innerHTML = targets.map((m, i) => {
+      const canSend = m.notificationEnabled !== false && Boolean(m.slack_id);
+      const note = m.notificationEnabled === false ? '通知オフ（メンバー管理）' : !m.slack_id ? 'Slack ID未設定' : '';
+      return `<label class="smbc-remind-item"><input type="checkbox" value="${escapeAdminHtml(m.name)}" ${canSend ? 'checked' : 'disabled'}>` +
+        `${escapeAdminHtml(m.name)}<small>${escapeAdminHtml(SMBC_STATE_LABEL[smbcMemberState_(m)])}${note ? '・' + escapeAdminHtml(note) : ''}</small></label>`;
+    }).join('');
+    document.getElementById('smbcRemindMessage').value = getDefaultManualReminderMessage_();
+    const status = document.getElementById('smbcRemindEditorStatus');
+    status.className = 'manual-reminder-editor-status';
+    status.textContent = 'メンション・SMBC船週報のURLは自動で付きます。';
+    modal.hidden = false;
+  }
+  function setSmbcRemindStatus_(message, kind) {
+    const element = document.getElementById('smbcRemindStatus');
+    if (!element) return;
+    element.className = 'smbc-remind-status' + (kind ? ' ' + kind : '');
+    element.textContent = message;
+  }
+  function submitSmbcRemind_() {
+    const names = Array.from(document.querySelectorAll('#smbcRemindList input:checked')).map(input => input.value);
+    const message = document.getElementById('smbcRemindMessage').value.trim();
+    const status = document.getElementById('smbcRemindEditorStatus');
+    const button = document.getElementById('smbcRemindSend');
+    if (!names.length) { status.className = 'manual-reminder-editor-status error'; status.textContent = '送る相手を1人以上選んでください。'; return; }
+    if (!message) { status.className = 'manual-reminder-editor-status error'; status.textContent = '送信する文章を入力してください。'; return; }
+    if (!window.confirm(names.join('、') + ' さんに、Slackで催促を送ります。よろしいですか？')) return;
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 送信中';
+    status.className = 'manual-reminder-editor-status';
+    status.textContent = '最新の提出状況を確認してから送信しています。';
+    const done = () => { button.disabled = false; button.innerHTML = '<i class="fa-brands fa-slack"></i> この内容で送信'; };
+    google.script.run
+      .withSuccessHandler(result => {
+        done();
+        document.getElementById('smbcRemindModal').hidden = true;
+        if (result && result.reason === 'ALL_SUBMITTED') setSmbcRemindStatus_('選んだ人は全員提出済みだったため、送信しませんでした。', 'ok');
+        else if (result && result.reason === 'RECENTLY_SENT') setSmbcRemindStatus_('3分以内に送信済みです。二重送信を防ぎました。', 'info');
+        else setSmbcRemindStatus_(Number(result && result.sentCount || 0) + '名にSlackで催促を送りました。' +
+          (result && result.missingNames && result.missingNames.length ? '（Slack ID未設定：' + result.missingNames.join('、') + '）' : ''), 'ok');
+      })
+      .withFailureHandler(error => {
+        done();
+        status.className = 'manual-reminder-editor-status error';
+        status.textContent = error && error.message ? error.message : 'Slack通知に失敗しました。';
+      })
+      .sendManualUnsubmittedReminder(currentTeam, currentPeriod, message, names);
+  }
+</script>
+</body>
+</html>
