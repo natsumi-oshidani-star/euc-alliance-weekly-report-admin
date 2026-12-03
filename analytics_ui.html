@@ -1,0 +1,362 @@
+<style>
+  .an-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px; margin-bottom:14px; background:#fff; border:1px solid var(--border-color); border-radius:12px; box-shadow:var(--shadow-soft); }
+  .an-toolbar label { color:var(--text-muted); font-size:.72rem; font-weight:900; }
+  .an-toolbar select, .an-toolbar input { min-height:36px; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; background:#fff; font-size:.78rem; font-weight:800; color:var(--text-main); }
+  .an-toolbar input[type=search] { min-width:240px; }
+  .an-status { min-height:20px; margin-bottom:10px; color:var(--text-muted); font-size:.75rem; font-weight:800; }
+  .an-status.error { color:#dc2626; }
+  .an-card { background:#fff; border:1px solid var(--border-color); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow-soft); }
+  .an-card-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; font-size:.92rem; font-weight:900; }
+  .an-card-title small { color:var(--text-muted); font-size:.68rem; font-weight:800; }
+  .an-table-wrap { overflow-x:auto; }
+  .an-table { width:100%; border-collapse:collapse; font-size:.78rem; }
+  .an-table th { padding:9px 10px; background:#f8fafc; color:var(--text-muted); font-size:.68rem; font-weight:900; text-align:left; border-bottom:2px solid var(--border-color); white-space:nowrap; }
+  .an-table td { padding:9px 10px; border-bottom:1px solid #f1f5f9; vertical-align:top; font-weight:700; }
+  .an-table tr:hover td { background:#f8fafc; }
+  .an-muted { color:var(--text-muted); font-size:.68rem; }
+  .an-empty { padding:22px; text-align:center; color:#94a3b8; font-size:.8rem; font-weight:800; }
+  .an-chip { display:inline-block; padding:3px 8px; border-radius:999px; background:#f1f5f9; color:#475569; font-size:.66rem; font-weight:900; white-space:nowrap; }
+  .an-refl-card { background:#fff; border:1px solid var(--border-color); border-radius:12px; padding:14px 16px; margin-bottom:10px; box-shadow:var(--shadow-soft); }
+  .an-refl-head { display:flex; justify-content:space-between; gap:10px; margin-bottom:8px; font-weight:900; }
+  .an-refl-head small { color:var(--text-muted); font-size:.68rem; font-weight:800; }
+  .an-refl-body { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.82rem; line-height:1.7; font-weight:600; color:#334155; }
+  .an-refl-tag { margin:10px 0 4px; color:#0369a1; font-size:.68rem; font-weight:900; }
+  mark.an-hit { background:#fef08a; padding:0 1px; }
+  /* 提案プロダクト集計グラフ */
+  .ps-chart-title { font-size:1rem; font-weight:900; margin:0 0 10px; }
+  .ps-legend { display:flex; align-items:center; gap:6px; margin-bottom:12px; color:#475569; font-size:.8rem; font-weight:700; }
+  .ps-legend i { width:12px; height:12px; border-radius:3px; background:#2979d9; display:inline-block; }
+  .ps-plot { display:grid; grid-template-columns:130px 1fr; }
+  .ps-labels { display:flex; flex-direction:column; }
+  .ps-label { height:44px; display:flex; align-items:center; justify-content:flex-end; padding-right:12px; color:#6b7280; font-size:.85rem; font-weight:700; text-align:right; }
+  .ps-area { position:relative; }
+  .ps-grid { position:absolute; inset:0; pointer-events:none; }
+  .ps-grid span { position:absolute; top:0; bottom:0; width:1px; background:#e5e7eb; }
+  .ps-bars { position:relative; }
+  .ps-bar-row { height:44px; display:flex; align-items:center; }
+  .ps-bar { height:30px; min-width:3px; background:#2979d9; border-radius:0 3px 3px 0; position:relative; }
+  .ps-bar b { position:absolute; left:calc(100% + 6px); top:50%; transform:translateY(-50%); color:#475569; font-size:.72rem; font-weight:800; white-space:nowrap; }
+  .ps-axis { position:relative; height:22px; margin-left:130px; }
+  .ps-axis span { position:absolute; transform:translateX(-50%); color:#6b7280; font-size:.78rem; font-weight:700; }
+  .ps-site-scroll { max-height:520px; overflow-y:auto; }
+  .ps-site-table th.num, .ps-site-table td.num { text-align:right; }
+  .ps-site-table td { font-size:.9rem; }
+  .ps-rate-low { color:#991b1b; } .ps-rate-high { color:#166534; }
+  .ps-rate { margin-top:12px; color:#374151; font-size:.82rem; font-weight:700; line-height:1.7; }
+  /* 2026-11-10 提案プロダクト集計：セット名が長いので広く／SALを2色で積み上げ */
+  .ps-plot { grid-template-columns:240px 1fr; }
+  .ps-axis { margin-left:240px; }
+  .ps-label { font-size:.78rem; line-height:1.3; overflow:hidden; }
+  .ps-set { display:inline-block; margin-right:5px; padding:1px 6px; border-radius:999px; background:#ede9fe; color:#6d28d9; font-size:.62rem; font-weight:900; vertical-align:middle; }
+  .ps-legend span { display:inline-flex; align-items:center; gap:5px; margin-right:14px; }
+  .ps-legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .ps-bar-stack { position:relative; display:flex; height:30px; min-width:3px; }
+  .ps-bar-stack span { height:100%; }
+  .ps-bar-stack span:last-of-type { border-radius:0 3px 3px 0; }
+  .ps-bar-stack b { position:absolute; left:calc(100% + 6px); top:50%; transform:translateY(-50%); color:#475569; font-size:.72rem; font-weight:800; white-space:nowrap; }
+  .ps-seg-done { background:#10b981; }
+  .ps-seg-wip { background:#f59e0b; }
+  .ps-seg-none { background:#bfdbfe; }
+</style>
+
+<!-- ============ 提案プロダクト集計（帯同） ============ -->
+<div id="view-product-summary" class="view-section">
+  <div class="admin-history-header">
+    <div>
+      <h4><i class="fa-solid fa-chart-bar me-2" style="color:#2979d9;"></i>提案プロダクト集計</h4>
+      <p>帯同で提案したプロダクト別の件数とSAL化率を、チャネル別に確認できます。</p>
+    </div>
+    <button type="button" class="admin-history-refresh" onclick="anLoad('product-summary', true)"><i class="fa-solid fa-rotate me-1"></i> 更新</button>
+  </div>
+  <div class="an-status" id="an-status-product-summary"></div>
+  <div id="an-body-product-summary"></div>
+</div>
+
+<!-- ============ SF拠点別集計（帯同） ============ -->
+<div id="view-site-summary" class="view-section">
+  <div class="admin-history-header">
+    <div>
+      <h4><i class="fa-solid fa-building me-2" style="color:#7c3aed;"></i>SF拠点別集計</h4>
+      <p>SF拠点ごとの帯同数とSAL合意率を、プロダクトで絞り込み・分解して確認できます。</p>
+    </div>
+    <button type="button" class="admin-history-refresh" onclick="anLoad('site-summary', true)"><i class="fa-solid fa-rotate me-1"></i> 更新</button>
+  </div>
+   <div class="an-toolbar">
+    <label for="an-ss-product">プロダクト</label>
+    <select id="an-ss-product" onchange="anLoad('site-summary')"><option value="">すべて</option></select>
+    <label for="an-ss-split">表示</label>
+    <select id="an-ss-split" onchange="anLoad('site-summary')"><option value="false">拠点別</option><option value="true">拠点×プロダクト別</option></select>
+  </div>
+  <div class="an-status" id="an-status-site-summary"></div>
+  <div id="an-body-site-summary"></div>
+</div>
+
+<!-- ============ 打ち手・振り返りビュー ============ -->
+<div id="view-reflection" class="view-section">
+  <div class="admin-history-header">
+    <div>
+      <h4><i class="fa-solid fa-book-open-reader me-2" style="color:#059669;"></i>打ち手・振り返り</h4>
+      <p>今週の振り返り＆来週の打ち手・月末の振り返り・JMへの共有事項を一覧し、キーワードで検索できます（2026-11-06から、振り返りと打ち手は1つの欄）。</p>
+    </div>
+    <button type="button" class="admin-history-refresh" onclick="anLoad('reflection', true)"><i class="fa-solid fa-rotate me-1"></i> 更新</button>
+  </div>
+  <div class="an-toolbar">
+    <label for="an-refl-mode">種類</label>
+    <select id="an-refl-mode" onchange="anRenderReflection()">
+      <option value="nextAction">今週の振り返り＆来週の打ち手</option>
+      <option value="weekly">今週の振り返り（11/5以前の週）</option>
+      <option value="monthEnd">月末の振り返り</option>
+      <option value="issues">JMへの共有・相談</option>
+      <option value="all">すべて</option>
+    </select>
+    <input id="an-refl-search" type="search" placeholder="氏名・本文で検索" oninput="anRenderReflection()">
+  </div>
+  <div class="an-status" id="an-status-reflection"></div>
+  <div id="an-body-reflection"></div>
+</div>
+
+<script>
+(function() {
+  var VIEWS = ['product-summary', 'site-summary', 'reflection'];
+  var PREFIX = { 'product-summary': 'ps', 'site-summary': 'ss' };
+  var tokens = {};
+  var reflectionData = null;
+
+  // 既存UIが参照している errorMessage / escapeHtml が未定義だったため、ここで補完します。
+  if (typeof window.errorMessage !== 'function') {
+    window.errorMessage = function(error) { return (error && error.message) ? error.message : String(error || '不明なエラー'); };
+  }
+  if (typeof window.escapeHtml !== 'function') {
+    window.escapeHtml = function(value) { return escapeAdminHtml(value); };
+  }
+
+  function esc(v) { return escapeAdminHtml(v); }
+  function teamLabel(k) { return String(k || '').toUpperCase(); }
+  function body(view) { return document.getElementById('an-body-' + view); }
+  function setStatus(view, msg, kind) {
+    var el = document.getElementById('an-status-' + view);
+    if (!el) return;
+    el.className = 'an-status' + (kind ? ' ' + kind : '');
+    el.textContent = msg || '';
+  }
+  function currentTeamFor() {
+    return window.currentTeam || currentTeam || '';
+  }
+
+   // 2026-11-10：チャネルは上部の選択ボックス（currentTeam）、メンバー・期間は上部の「活動ログ」共通ボックスで切り替える
+  function populateLogMembers() {
+    var select = document.getElementById('logMemberSelect');
+    if (!select || typeof serverData === 'undefined' || !serverData || !serverData.currentWeek) return;
+    var team = currentTeamFor();
+    if (select.dataset.team === team) return;   // チャネルが変わったときだけ入れ替える（全員に戻る）
+    var teamData = serverData.currentWeek[team];
+    var list = teamData ? teamData.members.map(function(m) { return m.name; }) : [];
+    list.sort(function(a, b) { return a.localeCompare(b, 'ja'); });
+    select.innerHTML = '<option value="">全員</option>' + list.map(function(n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+    select.dataset.team = team;
+    select.value = '';
+    select.disabled = !list.length;
+  }
+  // 上部のメンバー・期間を変えたら、開いている集計を読み直す
+  window.anReloadLog = function() {
+    if (currentView === 'product-summary' || currentView === 'site-summary') window.anLoad(currentView, false);
+  };
+
+  // ------------------------------------------------------------ 読み込み
+    window.anLoad = function(view, force) {
+    if (typeof google === 'undefined') return;
+    var token = (tokens[view] = (tokens[view] || 0) + 1);
+    var team = currentTeamFor();
+    var isLog = view === 'product-summary' || view === 'site-summary';
+    if (isLog) {
+      populateLogMembers();
+      if (String(team).toLowerCase() === 'smbc') {
+        setStatus(view, '', '');
+        body(view).innerHTML = '<div class="an-empty">SMBCは帯同の明細がないため、この集計の対象外です。上部でほかのチャネルを選んでください。</div>';
+        return;
+      }
+    }
+    setStatus(view, '読み込んでいます…', '');
+    var runner = google.script.run
+      .withSuccessHandler(function(data) {
+        if (tokens[view] !== token) return;
+        setStatus(view, data && data.scopeLabel ? '表示範囲：' + data.scopeLabel : '', '');
+        RENDER[view](data);
+      })
+      .withFailureHandler(function(error) {
+        if (tokens[view] !== token) return;
+        setStatus(view, errorMessage(error), 'error');
+      });
+    var member = isLog ? (document.getElementById('logMemberSelect').value || '') : '';
+    var range = isLog ? (document.getElementById('logRangeSelect').value || 'quarter') : '';
+    if (view === 'product-summary') {
+      runner.getProductSummary(team, range, !!force, member);
+    } else if (view === 'site-summary') {
+      runner.getSiteSummary(
+        team, range, !!force, member,
+        document.getElementById('an-ss-product').value || '',
+        document.getElementById('an-ss-split').value === 'true'
+      );
+    } else {
+      runner.getReflections(team, !!force);
+    }
+  };
+
+  // ------------------------------------------------------------ 提案プロダクト集計
+  var RENDER = {};
+  function niceMax(v) {
+    if (v <= 5) return 5;
+    var steps = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
+    for (var i = 0; i < steps.length; i++) {
+      if (v <= steps[i] * 4) return Math.ceil(v / steps[i]) * steps[i];
+    }
+    return Math.ceil(v / 1000) * 1000;
+  }
+  function niceStep(max) {
+    var n = 5; // 目盛り数の目安
+    var raw = max / n, pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / pow;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+  }
+    RENDER['product-summary'] = function(d) {
+    var el = body('product-summary');
+    if (!d.items.length) { el.innerHTML = '<div class="an-empty">該当する帯同データはありません。</div>'; return; }
+    var maxCount = Math.max.apply(null, d.items.map(function(i) { return i.count; }));
+    var step = niceStep(maxCount);
+    var axisMax = Math.ceil(maxCount / step) * step;
+    var ticks = [];
+    for (var t = 0; t <= axisMax; t += step) ticks.push(t);
+    var pct = function(v) { return (v / axisMax * 100); };
+    var seg = function(cls, n) { return n > 0 ? '<span class="' + cls + '" style="flex:' + n + '"></span>' : ''; };
+    var rate = function(n) { return Number(n || 0).toFixed(1) + '%'; };
+    var setBadge = function(i) { return i.isSet ? '<span class="ps-set">セット</span>' : ''; };
+
+    var labels = d.items.map(function(i) {
+      return '<div class="ps-label" title="' + esc(i.product) + '">' + setBadge(i) + esc(i.product) + '</div>';
+    }).join('');
+    var bars = d.items.map(function(i) {
+      return '<div class="ps-bar-row"><div class="ps-bar-stack" style="width:' + pct(i.count) + '%">' +
+        seg('ps-seg-done', i.scheduled) + seg('ps-seg-wip', i.scheduling) + seg('ps-seg-none', i.count - i.sal) +
+        '<b>' + i.count + '件（SAL ' + i.sal + '）</b></div></div>';
+    }).join('');
+    var grid = ticks.map(function(t) { return '<span style="left:' + pct(t) + '%"></span>'; }).join('');
+    var axis = ticks.map(function(t) { return '<span style="left:' + pct(t) + '%">' + t + '</span>'; }).join('');
+
+    var html = '<div class="an-card">' +
+      '<div class="ps-chart-title">提案プロダクト（セット）別の件数とSAL（帯同）</div>' +
+      '<div class="ps-legend">' +
+        '<span><i style="background:#10b981"></i>日程調整済み</span>' +
+        '<span><i style="background:#f59e0b"></i>日程調整中</span>' +
+        '<span><i style="background:#bfdbfe"></i>SALなし</span>' +
+      '</div>' +
+      '<div class="ps-plot"><div class="ps-labels">' + labels + '</div>' +
+      '<div class="ps-area"><div class="ps-grid">' + grid + '</div><div class="ps-bars">' + bars + '</div></div></div>' +
+      '<div class="ps-axis">' + axis + '</div></div>';
+
+    html += '<div class="an-card"><div class="an-card-title"><span>内訳</span><small>帯同 ' + d.total + '件／日程調整済み ' + d.scheduledTotal +
+      '件・日程調整中 ' + d.schedulingTotal + '件（SAL化率 ' + rate(d.salRate) + '）｜SAL化率＝（日程調整済み＋日程調整中）÷帯同。SAL進捗ステータスの最新で数えます｜複数プロダクトの帯同はセットで1件</small></div>' +
+      '<div class="an-table-wrap"><table class="an-table"><thead><tr><th>プロダクト</th><th>帯同</th><th>日程調整済み</th><th>日程調整中</th><th>SAL計</th><th>SAL化率</th></tr></thead><tbody>' +
+      d.items.map(function(i) {
+        return '<tr><td>' + setBadge(i) + esc(i.product) + '</td><td>' + i.count + '</td><td>' + i.scheduled + '</td><td>' + i.scheduling +
+          '</td><td><b>' + i.sal + '</b></td><td>' + rate(i.salRate) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+
+    // メンバー別（メンバー × プロダクトのセット：件数（済・中））
+    if (d.members && d.members.length) {
+      var cols = d.items.map(function(i) { return i.product; });
+      var head = '<th>メンバー</th>' + cols.map(function(c) { return '<th>' + esc(c) + '</th>'; }).join('') +
+        '<th>帯同</th><th>済</th><th>中</th><th>SAL化率</th>';
+      var rows = d.members.map(function(m) {
+        var cells = cols.map(function(c) {
+          var x = m.products[c];
+          return '<td>' + (x ? x.count + '<span class="an-muted">（済' + x.scheduled + '・中' + x.scheduling + '）</span>' : '-') + '</td>';
+        }).join('');
+        return '<tr><td>' + esc(m.name) + ' <span class="an-chip">' + teamLabel(m.teamKey) + '</span></td>' + cells +
+          '<td><b>' + m.count + '</b></td><td>' + m.scheduled + '</td><td>' + m.scheduling + '</td><td>' + rate(m.salRate) + '</td></tr>';
+      }).join('');
+      html += '<div class="an-card"><div class="an-card-title"><span>メンバー別</span><small>セルは「件数（済＝日程調整済み・中＝日程調整中）」／帯同の多い順</small></div>' +
+        '<div class="an-table-wrap"><table class="an-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    }
+    el.innerHTML = html;
+  };
+
+  // ------------------------------------------------------------ SF拠点別集計
+  RENDER['site-summary'] = function(d) {
+    // プロダクト選択肢を更新（選択中の値は維持）
+    var psel = document.getElementById('an-ss-product');
+    var prev = psel.value;
+    psel.innerHTML = '<option value="">すべて</option>' + (d.productOptions || []).map(function(p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
+    psel.value = (d.productOptions || []).indexOf(prev) >= 0 ? prev : '';
+    var el = body('site-summary');
+    if (!d.sites.length) { el.innerHTML = '<div class="an-empty">該当する帯同データはありません。</div>'; return; }
+    var productCol = d.split ? '<th>プロダクト</th>' : '';
+    var html = '<div class="an-card"><div class="an-card-title"><span>SF拠点別の帯同数とSAL合意率</span><small>' + d.sites.length + (d.split ? '行' : '拠点') +
+      '｜帯同 ' + d.total + '件／SAL合意 ' + d.salTotal + '件（' + d.salRate.toFixed(1) + '%）｜帯同数の多い順・0%は赤・75%以上は緑' + (d.split ? '｜複数プロダクトの帯同はそれぞれに数えます' : '') + '</small></div>' +
+      '<div class="an-table-wrap ps-site-scroll"><table class="an-table ps-site-table"><thead><tr><th>SF拠点</th>' + productCol +
+      '<th class="num">帯同</th><th class="num">SAL合意</th><th class="num">SAL合意率</th></tr></thead><tbody>' +
+      d.sites.map(function(x) {
+        var cls = x.salRate === 0 ? 'ps-rate-low' : (x.salRate >= 75 ? 'ps-rate-high' : '');
+        var tip = x.site + (x.product ? '（' + x.product + '）' : '') + '\n帯同 ' + x.count + ' 件\nSAL ' + x.sal + ' 件（' + x.salRate.toFixed(1) + '%）';
+        return '<tr title="' + esc(tip) + '"><td>' + esc(x.site) + '</td>' + (d.split ? '<td>' + esc(x.product) + '</td>' : '') +
+          '<td class="num">' + x.count + '</td><td class="num">' + x.sal + '</td><td class="num ' + cls + '">' + x.salRate.toFixed(1) + '%</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    el.innerHTML = html;
+  };
+
+  // ------------------------------------------------------------ 打ち手・振り返り
+  RENDER.reflection = function(d) { reflectionData = d; window.anRenderReflection(); };
+  function highlight(text, kw) {
+    var safe = esc(text);
+    if (!kw) return safe;
+    var k = esc(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp('(' + k + ')', 'gi'), '<mark class="an-hit">$1</mark>');
+  }
+  window.anRenderReflection = function() {
+    if (!reflectionData) return;
+    var mode = document.getElementById('an-refl-mode').value;
+    var kw = document.getElementById('an-refl-search').value.trim();
+    var lower = kw.toLowerCase();
+    var entries = reflectionData.entries.filter(function(e) {
+      if (mode === 'nextAction' && !e.nextAction) return false;
+      if (mode === 'weekly' && !e.weekly) return false;
+      if (mode === 'monthEnd' && !e.monthEnd) return false;
+      if (mode === 'issues' && !e.issues) return false;
+      if (!lower) return true;
+      return (e.name + ' ' + e.nextAction + ' ' + e.reviewAction + ' ' + e.reviewReason + ' ' + e.weekly + ' ' + e.monthEnd + ' ' + e.issues).toLowerCase().indexOf(lower) >= 0;
+    });
+    if (!entries.length) { body('reflection').innerHTML = '<div class="an-empty">該当するデータはありません。</div>'; return; }
+    body('reflection').innerHTML = '<div class="an-status">' + entries.length + '件（直近' + reflectionData.lookbackWeeks + '週）</div>' + entries.map(function(e) {
+      var parts = '';
+      if ((mode === 'nextAction' || mode === 'all') && (e.nextAction || e.reviewAction)) {
+        if (e.reviewAction) {
+          parts += '<div class="an-refl-tag">前週の打ち手' + (e.reviewStatus ? '：' + esc(e.reviewStatus) : '') + '</div><div class="an-refl-body">' + highlight(adminCommittedActionsOf_(e.reviewAction), kw) + '</div>';
+          if (e.reviewReason) parts += '<div class="an-refl-tag">未実施の理由</div><div class="an-refl-body">' + highlight(e.reviewReason, kw) + '</div>';
+        }
+        // 2026-11-06〜「今週の振り返り」が空の週は、振り返りと打ち手が1つの欄（index.html の isCombinedActionText_）
+        if (e.nextAction) parts += '<div class="an-refl-tag">' + (isCombinedActionText_(e.weekly, e.nextAction) ? '今週の振り返り＆来週の打ち手' : '来週の打ち手') + '</div><div class="an-refl-body">' + highlight(e.nextAction, kw) + '</div>';
+      }
+      if ((mode === 'weekly' || mode === 'all') && e.weekly) parts += '<div class="an-refl-tag">今週の振り返り</div><div class="an-refl-body">' + highlight(e.weekly, kw) + '</div>';
+      if ((mode === 'monthEnd' || mode === 'all') && e.monthEnd) parts += '<div class="an-refl-tag">月末の振り返り' + (e.monthTarget ? '（' + esc(e.monthTarget) + '）' : '') + '</div><div class="an-refl-body">' + highlight(e.monthEnd, kw) + '</div>';
+      if ((mode === 'issues' || mode === 'all') && e.issues) parts += '<div class="an-refl-tag">JMへの共有・相談事項</div><div class="an-refl-body">' + highlight(e.issues, kw) + '</div>';
+      return '<div class="an-refl-card"><div class="an-refl-head"><span>' + highlight(e.name, kw) + ' <span class="an-chip">' + teamLabel(e.teamKey) + '</span></span>' +
+        '<small>' + esc(e.weekKey.slice(5).replace('-', '/')) + '〜の週｜' + esc(e.submittedAt) + ' 提出</small></div>' + parts + '</div>';
+    }).join('');
+  };
+
+  // ------------------------------------------------------------ 既存の switchView / selectTeam にフックする
+  window.addEventListener('DOMContentLoaded', function() {
+    var originalSwitchView = window.switchView;
+    window.switchView = function(viewId, tabElement) {
+      originalSwitchView(viewId, tabElement);
+      if (VIEWS.indexOf(viewId) >= 0) window.anLoad(viewId, false);
+    };
+    var originalSelectTeam = window.selectTeam;
+    window.selectTeam = function(teamKey) {
+      originalSelectTeam(teamKey);
+      populateLogMembers();   // チャネルが変わったら、メンバーの一覧も入れ替える（全員に戻る）
+      if (VIEWS.indexOf(currentView) >= 0) window.anLoad(currentView, false);
+    };
+  });
+})();
+</script>
